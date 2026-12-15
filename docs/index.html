@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SSCASN 2026 Explorer — Analisis & Filter Formasi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body class="h-full text-slate-800 antialiased">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white font-extrabold shadow-sm">
+          SN
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-slate-900 sm:text-lg">SSCASN 2026 Explorer</h1>
+          <p id="header-subtitle" class="text-xs text-slate-500">Memuat dataset formasi...</p>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <div class="flex-1 min-w-[240px] max-w-xl">
+        <div class="relative">
+          <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="search-global"
+            type="text"
+            placeholder="Cari jabatan, instansi, jurusan, lokasi, atau kode..."
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-9 pr-8 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+          <button id="btn-clear-search" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 text-sm font-bold">&times;</button>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-analytics" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          <span>Grafik</span>
+        </button>
+        <button id="btn-open-bookmarks" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+          <span>Favorit</span>
+          <span id="bookmark-count" class="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span>
+        </button>
+        <button id="btn-export-csv" class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700">
+          <span>Export CSV</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Event Tabs -->
+    <div class="border-t border-slate-100 bg-slate-50/80">
+      <div id="event-tabs" class="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto px-4 py-2 thin-scroll"></div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 lg:flex-row">
+    <!-- Sidebar Filters -->
+    <aside class="w-full shrink-0 lg:w-80">
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto thin-scroll">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900">Filter Lanjutan</h2>
+          <button id="btn-reset-filters" class="text-xs font-semibold text-blue-600 hover:text-blue-800">Reset Semua</button>
+        </div>
+
+        <div class="space-y-3.5 text-xs">
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Instansi</label>
+            <input id="filter-instansi" list="instansi-datalist" placeholder="Ketik atau pilih instansi..." class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+            <datalist id="instansi-datalist"></datalist>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Pengadaan</label>
+              <select id="filter-pengadaan" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+                <option value="">Semua</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Jenis Formasi</label>
+              <select id="filter-formasi" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+                <option value="">Semua</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Kualifikasi Pendidikan</label>
+            <input id="filter-pendidikan" type="text" placeholder="Contoh: S-1 Informatika, Hukum, D-III" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Lokasi Formasi</label>
+            <input id="filter-lokasi" type="text" placeholder="Contoh: Jakarta, Jawa Barat, Temanggung" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Umur Anda (thn)</label>
+              <input id="filter-umur" type="number" min="18" max="65" placeholder="Misal: 25" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Gaji Maks &ge;</label>
+              <select id="filter-gaji" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+                <option value="">Semua</option>
+                <option value="5000000">Rp 5 Juta+</option>
+                <option value="7000000">Rp 7 Juta+</option>
+                <option value="9000000">Rp 9 Juta+</option>
+                <option value="12000000">Rp 12 Juta+</option>
+                <option value="15000000">Rp 15 Juta+</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Disabilitas</label>
+              <select id="filter-disabilitas" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+                <option value="all">Semua</option>
+                <option value="yes">Khusus Disabilitas</option>
+                <option value="no">Non-Disabilitas</option>
+              </select>
+            </div>
+            <div>
+              <label class="mb-1 block font-semibold text-slate-700">Butuh STR</label>
+              <select id="filter-str" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+                <option value="all">Semua</option>
+                <option value="yes">Ya (Butuh STR)</option>
+                <option value="no">Tidak Butuh STR</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Persyaratan Administrasi 3-state filter -->
+          <div class="border-t border-slate-200 pt-3">
+            <div class="mb-1.5 flex items-center justify-between">
+              <span class="font-bold text-slate-800">Filter Persyaratan Administrasi</span>
+              <span class="text-[10px] text-slate-400">Klik untuk ubah</span>
+            </div>
+            <p class="mb-2 text-[11px] text-slate-500">
+              <span class="inline-block rounded bg-slate-100 px-1">Semua</span> &rarr;
+              <span class="inline-block rounded bg-blue-100 px-1 text-blue-700">Wajib Ada</span> &rarr;
+              <span class="inline-block rounded bg-rose-100 px-1 text-rose-700">Tanpa Syarat Ini</span>
+            </p>
+            <div id="req-filter-list" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="min-w-0 flex-1 space-y-4">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Formasi Cocok</div>
+          <div id="kpi-total" class="mt-1 text-xl font-extrabold text-slate-900">-</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Total Kebutuhan</div>
+          <div id="kpi-kebutuhan" class="mt-1 text-xl font-extrabold text-blue-600">-</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Jumlah Instansi</div>
+          <div id="kpi-instansi" class="mt-1 text-xl font-extrabold text-indigo-600">-</div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Rata-rata Gaji Maks</div>
+          <div id="kpi-gaji" class="mt-1 text-xl font-extrabold text-emerald-600">-</div>
+        </div>
+      </div>
+
+      <!-- Analytics Panel (collapsible) -->
+      <section id="analytics-panel" class="hidden grid-cols-1 gap-3 md:grid-cols-2">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">Top Instansi (Kebutuhan)</h3>
+          <div id="chart-instansi" class="space-y-2 text-xs"></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <h3 class="mb-3 text-xs font-bold uppercase tracking-wide text-slate-500">Top Jabatan (Kebutuhan)</h3>
+          <div id="chart-jabatan" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Sort & Pagination Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="font-semibold text-slate-500">Urutkan:</span>
+          <select id="sort-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
+            <option value="kebutuhan_desc">Kebutuhan Terbanyak</option>
+            <option value="gaji_desc">Gaji Tertinggi</option>
+            <option value="syarat_asc">Syarat Paling Sedikit</option>
+            <option value="jabatan_asc">Nama Jabatan (A-Z)</option>
+            <option value="instansi_asc">Instansi (A-Z)</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <button id="btn-prev-page" class="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">&larr; Prev</button>
+          <span id="page-info" class="font-medium text-slate-600">Hal 1 / 1</span>
+          <button id="btn-next-page" class="rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40">Next &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Master-Detail Grid -->
+      <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div id="results-list" class="space-y-2.5 xl:col-span-7">
+          <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+            Mengunduh & mengindeks 30.695 formasi SSCASN 2026...
+          </div>
+        </div>
+
+        <!-- Detail Panel (Desktop) -->
+        <div class="hidden xl:block xl:col-span-5">
+          <div id="detail-panel" class="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm thin-scroll">
+            <div class="py-12 text-center text-sm text-slate-400">
+              Pilih salah satu formasi di sebelah kiri untuk melihat detail gaji, usia, deskripsi pekerjaan, dan persyaratan administrasi lengkap.
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Detail Modal -->
+  <div id="mobile-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-2 sm:items-center">
+    <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl thin-scroll">
+      <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
+        <span class="text-xs font-bold uppercase tracking-wide text-slate-400">Detail Formasi</span>
+        <button id="btn-close-mobile-modal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
+      </div>
+      <div id="mobile-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Bookmarks Modal -->
+  <div id="bookmarks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <h3 class="text-sm font-bold text-slate-900">Formasi Favorit Tersimpan</h3>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-bookmarks" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Export Favorit (CSV)</button>
+          <button id="btn-clear-bookmarks" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Semua</button>
+          <button id="btn-close-bookmarks" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
+        </div>
+      </div>
+      <div id="bookmarks-body" class="flex-1 space-y-2 overflow-y-auto p-5 thin-scroll"></div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      events: [],
+      eventMap: {},
+      reqs: [],
+      reqRules: [],
+      allItems: [],
+      byId: {},
+      filtered: [],
+      event_id: '',
+      page: 1,
+      page_size: 25,
+      sort: 'kebutuhan_desc',
+      reqStates: {},
+      selectedId: null,
+      bookmarks: JSON.parse(localStorage.getItem('sscasn_bookmarks_v1') || '{}'),
+    };
+
+    const fmtNum = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
+    const fmtRp = (n) => n ? 'Rp ' + new Intl.NumberFormat('id-ID').format(n) : '-';
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    async function initData() {
+      const res = await fetch('./data/sscasn_compact.json');
+      const data = await res.json();
+      state.events = data.events || [];
+      state.events.forEach((ev) => { state.eventMap[ev.id] = ev.nama; });
+      state.reqs = data.reqs || [];
+      state.reqRules = data.req_rules || [];
+
+      const instCounts = {};
+      const pengCounts = {};
+      const formCounts = {};
+      const tagCounts = {};
+      state.reqRules.forEach((t) => { tagCounts[t] = 0; });
+
+      let totalKeb = 0;
+      state.allItems = (data.items || []).map((raw) => {
+        totalKeb += raw.n || 0;
+        if (raw.i) instCounts[raw.i] = (instCounts[raw.i] || 0) + 1;
+        if (raw.p) pengCounts[raw.p] = (pengCounts[raw.p] || 0) + 1;
+        if (raw.f) formCounts[raw.f] = (formCounts[raw.f] || 0) + 1;
+        (raw.t || []).forEach((t) => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
+
+        const item = {
+          id: raw.id,
+          event_id: raw.e,
+          nama_event: state.eventMap[raw.e] || '',
+          instansi: raw.i,
+          jenis_pengadaan: raw.p,
+          jenis_formasi: raw.f,
+          jabatan_kode: raw.k,
+          nama_jabatan: raw.j,
+          pendidikan: raw.d,
+          lokasi_formasi: raw.l,
+          jumlah: raw.n,
+          usia_min: raw.u0,
+          usia_max: raw.u1,
+          penghasilan_min: raw.g0,
+          penghasilan_max: raw.g1,
+          is_disabilitas: raw.dis === 1,
+          is_butuh_str: raw.str === 1,
+          jobdesc: raw.desc || '',
+          req_ids: raw.r || [],
+          syarat_total: (raw.r || []).length,
+          syarat_tags: raw.t || [],
+          _tagsSet: new Set(raw.t || []),
+          _search: `${raw.j} ${raw.i} ${raw.l} ${raw.d} ${raw.k} ${raw.desc || ''}`.toLowerCase(),
+          _pendLow: (raw.d || '').toLowerCase(),
+          _lokLow: (raw.l || '').toLowerCase(),
+        };
+        if (item.id) state.byId[item.id] = item;
+        return item;
+      });
+
+      document.getElementById('header-subtitle').textContent =
+        `${fmtNum(state.allItems.length)} formasi • ${fmtNum(totalKeb)} total kebutuhan`;
+
+      // Event tabs
+      const tabsEl = document.getElementById('event-tabs');
+      const tabs = [{ id: '', nama: 'Semua Seleksi', count: state.allItems.length }, ...state.events];
+      tabsEl.innerHTML = tabs.map((ev) => {
+        const active = ev.id === state.event_id;
+        return `<button data-eid="${esc(ev.id)}" class="event-tab shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+          active ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+        }">${esc(ev.nama)} <span class="ml-1 opacity-75">(${fmtNum(ev.count)})</span></button>`;
+      }).join('');
+      tabsEl.querySelectorAll('.event-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.event_id = btn.dataset.eid;
+          state.page = 1;
+          renderEventTabsActive();
+          applyFilterAndRender();
+        });
+      });
+
+      // Instansi datalist
+      const instSorted = Object.entries(instCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      document.getElementById('instansi-datalist').innerHTML =
+        instSorted.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${fmtNum(v)})</option>`).join('');
+
+      // Selects
+      const pengEl = document.getElementById('filter-pengadaan');
+      Object.entries(pengCounts).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+        pengEl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(k)} (${fmtNum(v)})</option>`);
+      });
+      const formEl = document.getElementById('filter-formasi');
+      Object.entries(formCounts).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
+        formEl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(k)} (${fmtNum(v)})</option>`);
+      });
+
+      state.tagCounts = tagCounts;
+      renderReqFilters();
+      applyFilterAndRender();
+    }
+
+    function renderEventTabsActive() {
+      document.querySelectorAll('.event-tab').forEach((btn) => {
+        const active = btn.dataset.eid === state.event_id;
+        btn.className = `event-tab shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+          active ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+        }`;
+      });
+    }
+
+    function renderReqFilters() {
+      const container = document.getElementById('req-filter-list');
+      container.innerHTML = state.reqRules.map((nama) => {
+        const cnt = state.tagCounts[nama] || 0;
+        const mode = state.reqStates[nama] || 'all';
+        let badge = 'Semua', cls = 'bg-slate-100 text-slate-600 border-slate-200';
+        if (mode === 'include') { badge = 'Wajib Ada'; cls = 'bg-blue-50 text-blue-700 border-blue-300'; }
+        if (mode === 'exclude') { badge = 'Tanpa Ini'; cls = 'bg-rose-50 text-rose-700 border-rose-300'; }
+        return `
+          <button data-tag="${esc(nama)}" class="req-toggle flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-left transition ${cls}">
+            <span class="font-medium truncate pr-2">${esc(nama)} <span class="opacity-60">(${fmtNum(cnt)})</span></span>
+            <span class="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold bg-white/80">${badge}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.req-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.dataset.tag;
+          const cur = state.reqStates[tag] || 'all';
+          state.reqStates[tag] = cur === 'all' ? 'include' : (cur === 'include' ? 'exclude' : 'all');
+          state.page = 1;
+          renderReqFilters();
+          applyFilterAndRender();
+        });
+      });
+    }
+
+    function applyFilterAndRender() {
+      const qTerms = document.getElementById('search-global').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const instansi = document.getElementById('filter-instansi').value.trim();
+      const pengadaan = document.getElementById('filter-pengadaan').value;
+      const formasi = document.getElementById('filter-formasi').value;
+      const pendTerms = document.getElementById('filter-pendidikan').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const lokTerms = document.getElementById('filter-lokasi').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const umurRaw = document.getElementById('filter-umur').value.trim();
+      const umur = umurRaw ? parseInt(umurRaw, 10) : null;
+      const gajiRaw = document.getElementById('filter-gaji').value;
+      const gajiMin = gajiRaw ? parseInt(gajiRaw, 10) : null;
+      const disabilitas = document.getElementById('filter-disabilitas').value;
+      const butuhStr = document.getElementById('filter-str').value;
+
+      const incTags = [], excTags = [];
+      for (const [tag, mode] of Object.entries(state.reqStates)) {
+        if (mode === 'include') incTags.push(tag);
+        if (mode === 'exclude') excTags.push(tag);
+      }
+
+      const matched = [];
+      for (let i = 0; i < state.allItems.length; i++) {
+        const r = state.allItems[i];
+        if (state.event_id && r.event_id !== state.event_id) continue;
+        if (instansi && r.instansi !== instansi) continue;
+        if (pengadaan && r.jenis_pengadaan !== pengadaan) continue;
+        if (formasi && r.jenis_formasi !== formasi) continue;
+        if (umur !== null && !Number.isNaN(umur)) {
+          if (r.usia_min !== null && umur < r.usia_min) continue;
+          if (r.usia_max !== null && umur > r.usia_max) continue;
+        }
+        if (gajiMin) {
+          const gmax = r.penghasilan_max || r.penghasilan_min || 0;
+          if (gmax < gajiMin) continue;
+        }
+        if (disabilitas === 'yes' && !r.is_disabilitas) continue;
+        if (disabilitas === 'no' && r.is_disabilitas) continue;
+        if (butuhStr === 'yes' && !r.is_butuh_str) continue;
+        if (butuhStr === 'no' && r.is_butuh_str) continue;
+
+        let ok = true;
+        for (let t = 0; t < incTags.length; t++) {
+          if (!r._tagsSet.has(incTags[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let t = 0; t < excTags.length; t++) {
+          if (r._tagsSet.has(excTags[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+
+        for (let t = 0; t < pendTerms.length; t++) {
+          if (!r._pendLow.includes(pendTerms[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let t = 0; t < lokTerms.length; t++) {
+          if (!r._lokLow.includes(lokTerms[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let t = 0; t < qTerms.length; t++) {
+          if (!r._search.includes(qTerms[t])) { ok = false; break; }
+        }
+        if (!ok) continue;
+
+        matched.push(r);
+      }
+
+      // Sort
+      const sort = state.sort;
+      matched.sort((a, b) => {
+        if (sort === 'kebutuhan_desc') return (b.jumlah - a.jumlah) || a.nama_jabatan.localeCompare(b.nama_jabatan);
+        if (sort === 'gaji_desc') return ((b.penghasilan_max || b.penghasilan_min || 0) - (a.penghasilan_max || a.penghasilan_min || 0)) || (b.jumlah - a.jumlah);
+        if (sort === 'syarat_asc') return (a.syarat_total - b.syarat_total) || (b.jumlah - a.jumlah);
+        if (sort === 'jabatan_asc') return a.nama_jabatan.localeCompare(b.nama_jabatan);
+        if (sort === 'instansi_asc') return a.instansi.localeCompare(b.instansi);
+        return 0;
+      });
+      state.filtered = matched;
+
+      // KPIs & Charts
+      let totalKeb = 0, gajiSum = 0, gajiCnt = 0;
+      const instMap = {}, jabMap = {};
+      for (let i = 0; i < matched.length; i++) {
+        const r = matched[i];
+        totalKeb += r.jumlah;
+        if (r.instansi) instMap[r.instansi] = (instMap[r.instansi] || 0) + (r.jumlah || 1);
+        if (r.nama_jabatan) jabMap[r.nama_jabatan] = (jabMap[r.nama_jabatan] || 0) + (r.jumlah || 1);
+        if (r.penghasilan_max) { gajiSum += r.penghasilan_max; gajiCnt++; }
+      }
+
+      document.getElementById('kpi-total').textContent = fmtNum(matched.length);
+      document.getElementById('kpi-kebutuhan').textContent = fmtNum(totalKeb);
+      document.getElementById('kpi-instansi').textContent = fmtNum(Object.keys(instMap).length);
+      document.getElementById('kpi-gaji').textContent = gajiCnt ? fmtRp(Math.round(gajiSum / gajiCnt)) : '-';
+
+      const topInst = Object.entries(instMap).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nama, total]) => ({ nama, total }));
+      const topJab = Object.entries(jabMap).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([nama, total]) => ({ nama, total }));
+      renderBarChart('chart-instansi', topInst, 'bg-blue-500');
+      renderBarChart('chart-jabatan', topJab, 'bg-indigo-500');
+
+      const totalPages = Math.max(1, Math.ceil(matched.length / state.page_size));
+      if (state.page > totalPages) state.page = totalPages;
+      document.getElementById('page-info').textContent = `Hal ${state.page} / ${totalPages}`;
+      document.getElementById('btn-prev-page').disabled = state.page <= 1;
+      document.getElementById('btn-next-page').disabled = state.page >= totalPages;
+
+      const start = (state.page - 1) * state.page_size;
+      const pageItems = matched.slice(start, start + state.page_size);
+      renderList(pageItems);
+    }
+
+    function renderList(pageItems) {
+      const listEl = document.getElementById('results-list');
+      if (!pageItems.length) {
+        listEl.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">Tidak ada formasi yang cocok dengan filter saat ini. Coba ubah atau reset filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = pageItems.map((item) => {
+        const isSel = item.id === state.selectedId;
+        const isFav = Boolean(state.bookmarks[item.id]);
+        const gajiStr = (item.penghasilan_min || item.penghasilan_max)
+          ? `${fmtRp(item.penghasilan_min)} – ${fmtRp(item.penghasilan_max)}`
+          : 'Gaji tidak dicantumkan';
+        const usiaStr = (item.usia_min || item.usia_max) ? `${item.usia_min || '?'}–${item.usia_max || '?'} thn` : '-';
+
+        return `
+          <div data-id="${esc(item.id)}" class="formasi-card cursor-pointer rounded-2xl border p-4 transition ${
+            isSel ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/15' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+          }">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">${esc(item.jenis_pengadaan || 'CASN')}</span>
+                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">${esc(item.jenis_formasi || 'UMUM')}</span>
+                  <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">${fmtNum(item.jumlah)} kebutuhan</span>
+                </div>
+                <h3 class="text-sm font-bold text-slate-900 leading-snug">${esc(item.nama_jabatan)}</h3>
+                <p class="mt-0.5 text-xs font-semibold text-indigo-700">${esc(item.instansi)}</p>
+              </div>
+              <button data-fav-id="${esc(item.id)}" title="Simpan ke Favorit" class="btn-fav shrink-0 rounded-lg border px-2 py-1 text-xs font-bold transition ${
+                isFav ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 bg-white text-slate-400 hover:text-amber-600'
+              }">${isFav ? '★' : '☆'}</button>
+            </div>
+
+            <div class="mt-2.5 grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
+              <div class="truncate"><span class="font-semibold text-slate-500">Lokasi:</span> ${esc(item.lokasi_formasi || '-')}</div>
+              <div class="truncate"><span class="font-semibold text-slate-500">Usia:</span> ${esc(usiaStr)}</div>
+              <div class="truncate sm:col-span-2"><span class="font-semibold text-slate-500">Pendidikan:</span> ${esc(item.pendidikan || '-')}</div>
+              <div class="truncate sm:col-span-2"><span class="font-semibold text-slate-500">Gaji:</span> <span class="font-semibold text-emerald-700">${esc(gajiStr)}</span></div>
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">${item.syarat_total} syarat</span>
+              ${item.syarat_tags.map((t) => `<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">${esc(t)}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.formasi-card').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.btn-fav')) return;
+          const item = state.byId[card.dataset.id];
+          if (item) selectItem(item);
+        });
+      });
+      listEl.querySelectorAll('.btn-fav').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const item = state.byId[btn.dataset.favId];
+          if (item) toggleBookmark(item);
+        });
+      });
+
+      if (pageItems.length && !state.selectedId && window.innerWidth >= 1280) {
+        selectItem(pageItems[0], false);
+      }
+    }
+
+    function renderBarChart(elId, rows, colorCls) {
+      const el = document.getElementById(elId);
+      if (!rows || !rows.length) {
+        el.innerHTML = '<div class="text-slate-400">Tidak ada data</div>';
+        return;
+      }
+      const max = Math.max(...rows.map((r) => r.total), 1);
+      el.innerHTML = rows.map((r) => {
+        const pct = Math.max(4, Math.round((r.total / max) * 100));
+        return `
+          <div>
+            <div class="flex justify-between gap-2 mb-0.5">
+              <span class="truncate font-medium text-slate-700" title="${esc(r.nama)}">${esc(r.nama)}</span>
+              <span class="shrink-0 font-bold text-slate-900">${fmtNum(r.total)}</span>
+            </div>
+            <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full rounded-full ${colorCls}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getReqs(item) {
+      return (item.req_ids || []).map((id) => state.reqs[id]).filter(Boolean);
+    }
+
+    function renderDetailHtml(item) {
+      const gajiStr = (item.penghasilan_min || item.penghasilan_max)
+        ? `${fmtRp(item.penghasilan_min)} – ${fmtRp(item.penghasilan_max)}`
+        : 'Tidak dicantumkan';
+      const isFav = Boolean(state.bookmarks[item.id]);
+      const reqs = getReqs(item);
+
+      return `
+        <div class="space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wide text-blue-600">${esc(item.nama_event)}</span>
+              <h2 class="mt-0.5 text-lg font-extrabold text-slate-900 leading-snug">${esc(item.nama_jabatan)}</h2>
+              <p class="text-sm font-semibold text-indigo-700">${esc(item.instansi)}</p>
+            </div>
+            <button onclick="toggleBookmarkById('${esc(item.id)}')" class="shrink-0 rounded-xl border px-3 py-1.5 text-xs font-bold ${
+              isFav ? 'border-amber-300 bg-amber-100 text-amber-800' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+            }">${isFav ? '★ Tersimpan' : '☆ Simpan'}</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 rounded-xl bg-slate-50 p-3 text-xs">
+            <div><span class="block text-slate-400">Kebutuhan</span><span class="font-bold text-slate-900">${fmtNum(item.jumlah)} orang</span></div>
+            <div><span class="block text-slate-400">Jenis Pengadaan / Formasi</span><span class="font-bold text-slate-900">${esc(item.jenis_pengadaan)} • ${esc(item.jenis_formasi)}</span></div>
+            <div><span class="block text-slate-400">Rentang Usia</span><span class="font-bold text-slate-900">${item.usia_min || '?'} – ${item.usia_max || '?'} tahun</span></div>
+            <div><span class="block text-slate-400">Estimasi Gaji</span><span class="font-bold text-emerald-700">${esc(gajiStr)}</span></div>
+            <div class="col-span-2"><span class="block text-slate-400">Lokasi Penempatan</span><span class="font-semibold text-slate-800">${esc(item.lokasi_formasi || '-')}</span></div>
+            <div class="col-span-2"><span class="block text-slate-400">Kualifikasi Pendidikan</span><span class="font-semibold text-slate-800">${esc(item.pendidikan || '-')}</span></div>
+            ${item.jabatan_kode ? `<div class="col-span-2"><span class="block text-slate-400">Kode Jabatan</span><span class="font-mono text-slate-700">${esc(item.jabatan_kode)}</span></div>` : ''}
+          </div>
+
+          ${item.jobdesc ? `
+            <div>
+              <h4 class="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Deskripsi Pekerjaan</h4>
+              <p class="text-xs leading-relaxed text-slate-700">${esc(item.jobdesc)}</p>
+            </div>
+          ` : ''}
+
+          <div>
+            <h4 class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Persyaratan Administrasi (${reqs.length} dokumen)</h4>
+            <ul class="space-y-2 text-xs">
+              ${reqs.map((p, i) => `
+                <li class="rounded-xl border border-slate-200 bg-white p-2.5">
+                  <div class="flex items-start gap-2">
+                    <span class="shrink-0 font-bold text-slate-400">${i + 1}.</span>
+                    <div class="space-y-1">
+                      <span class="inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                        p.m ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+                      }">${p.m ? 'Wajib' : 'Opsional'}</span>
+                      <p class="leading-relaxed text-slate-700">${esc(p.n)}</p>
+                    </div>
+                  </div>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div class="pt-2">
+            <a href="https://daftar-sscasn.bkn.go.id/login" target="_blank" rel="noopener" class="block w-full rounded-xl bg-blue-600 py-2.5 text-center text-xs font-bold text-white shadow-sm hover:bg-blue-700">
+              Buka Portal Pendaftaran SSCASN &rarr;
+            </a>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectItem(item, openMobile = true) {
+      state.selectedId = item.id;
+      const html = renderDetailHtml(item);
+      document.getElementById('detail-panel').innerHTML = html;
+      document.querySelectorAll('.formasi-card').forEach((c) => {
+        const active = c.dataset.id === item.id;
+        c.className = `formasi-card cursor-pointer rounded-2xl border p-4 transition ${
+          active ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/15' : 'border-slate-200 bg-white hover:border-slate-300 hover:shadow-sm'
+        }`;
+      });
+      if (openMobile && window.innerWidth < 1280) {
+        document.getElementById('mobile-modal-body').innerHTML = html;
+        const m = document.getElementById('mobile-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+    }
+
+    function updateBookmarkCount() {
+      document.getElementById('bookmark-count').textContent = Object.keys(state.bookmarks).length;
+    }
+
+    function toggleBookmark(item) {
+      if (state.bookmarks[item.id]) delete state.bookmarks[item.id];
+      else state.bookmarks[item.id] = { id: item.id, nama_jabatan: item.nama_jabatan, instansi: item.instansi, lokasi_formasi: item.lokasi_formasi, jumlah: item.jumlah, penghasilan_max: item.penghasilan_max };
+      localStorage.setItem('sscasn_bookmarks_v1', JSON.stringify(state.bookmarks));
+      updateBookmarkCount();
+      applyFilterAndRender();
+      if (state.selectedId === item.id) selectItem(item, false);
+    }
+
+    window.toggleBookmarkById = (id) => {
+      const item = state.byId[id];
+      if (item) toggleBookmark(item);
+    };
+
+    function renderBookmarksModal() {
+      const list = Object.values(state.bookmarks);
+      const body = document.getElementById('bookmarks-body');
+      if (!list.length) {
+        body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Belum ada formasi favorit. Klik ikon bintang (☆) pada kartu formasi untuk menyimpannya.</div>';
+        return;
+      }
+      body.innerHTML = list.map((item) => `
+        <div class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
+          <div>
+            <div class="font-bold text-slate-900">${esc(item.nama_jabatan)}</div>
+            <div class="font-semibold text-indigo-700">${esc(item.instansi)}</div>
+            <div class="text-slate-500 mt-0.5">${esc(item.lokasi_formasi)} • ${fmtNum(item.jumlah)} kebutuhan • ${fmtRp(item.penghasilan_max)}</div>
+          </div>
+          <button onclick="removeBookmark('${esc(item.id)}')" class="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1 font-semibold text-rose-600 hover:bg-rose-50">Hapus</button>
+        </div>
+      `).join('');
+    }
+
+    window.removeBookmark = (id) => {
+      delete state.bookmarks[id];
+      localStorage.setItem('sscasn_bookmarks_v1', JSON.stringify(state.bookmarks));
+      updateBookmarkCount();
+      renderBookmarksModal();
+      applyFilterAndRender();
+    };
+
+    function downloadCsv(rows, filename) {
+      const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Nama Event','Instansi','Jenis Pengadaan','Jenis Formasi','Nama Jabatan','Kode Jabatan','Kualifikasi Pendidikan','Lokasi Formasi','Kebutuhan','Usia Min','Usia Max','Gaji Min','Gaji Max','Jumlah Syarat','Tag Syarat Khusus','Persyaratan Administrasi'];
+      const lines = [headers.map(csvCell).join(',')];
+      rows.forEach((r) => {
+        const reqs = getReqs(r).map((p) => `${p.m ? '[Wajib]' : '[Opsional]'} ${p.n}`).join(' | ');
+        lines.push([
+          r.nama_event, r.instansi, r.jenis_pengadaan, r.jenis_formasi, r.nama_jabatan, r.jabatan_kode,
+          r.pendidikan, r.lokasi_formasi, r.jumlah, r.usia_min ?? '', r.usia_max ?? '', r.penghasilan_min ?? '', r.penghasilan_max ?? '',
+          r.syarat_total, (r.syarat_tags || []).join('; '), reqs
+        ].map(csvCell).join(','));
+      });
+      const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    let debounceTimer = null;
+    function scheduleFilter() {
+      clearTimeout(debounceTimer);
+      state.page = 1;
+      debounceTimer = setTimeout(applyFilterAndRender, 180);
+    }
+
+    ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => {
+      document.getElementById(id).addEventListener('input', scheduleFilter);
+    });
+    ['filter-pengadaan', 'filter-formasi', 'filter-gaji', 'filter-disabilitas', 'filter-str'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => { state.page = 1; applyFilterAndRender(); });
+    });
+
+    const searchInput = document.getElementById('search-global');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+    searchInput.addEventListener('input', () => clearSearchBtn.classList.toggle('hidden', !searchInput.value));
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      state.page = 1;
+      applyFilterAndRender();
+    });
+
+    document.getElementById('sort-select').addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyFilterAndRender(); });
+    document.getElementById('btn-prev-page').addEventListener('click', () => { if (state.page > 1) { state.page--; applyFilterAndRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+    document.getElementById('btn-next-page').addEventListener('click', () => { state.page++; applyFilterAndRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => { document.getElementById(id).value = ''; });
+      ['filter-pengadaan', 'filter-formasi', 'filter-gaji'].forEach((id) => { document.getElementById(id).value = ''; });
+      document.getElementById('filter-disabilitas').value = 'all';
+      document.getElementById('filter-str').value = 'all';
+      clearSearchBtn.classList.add('hidden');
+      state.reqStates = {};
+      state.event_id = '';
+      state.page = 1;
+      renderEventTabsActive();
+      renderReqFilters();
+      applyFilterAndRender();
+    });
+
+    document.getElementById('btn-toggle-analytics').addEventListener('click', () => {
+      const panel = document.getElementById('analytics-panel');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      panel.classList.toggle('grid', isHidden);
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => downloadCsv(state.filtered, 'sscasn_filtered.csv'));
+    document.getElementById('btn-close-mobile-modal').addEventListener('click', () => {
+      const m = document.getElementById('mobile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+
+    document.getElementById('btn-open-bookmarks').addEventListener('click', () => {
+      renderBookmarksModal();
+      const m = document.getElementById('bookmarks-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    });
+    document.getElementById('btn-close-bookmarks').addEventListener('click', () => {
+      const m = document.getElementById('bookmarks-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    });
+    document.getElementById('btn-clear-bookmarks').addEventListener('click', () => {
+      state.bookmarks = {};
+      localStorage.setItem('sscasn_bookmarks_v1', '{}');
+      updateBookmarkCount();
+      renderBookmarksModal();
+      applyFilterAndRender();
+    });
+    document.getElementById('btn-export-bookmarks').addEventListener('click', () => {
+      const rows = Object.keys(state.bookmarks).map((id) => state.byId[id]).filter(Boolean);
+      if (rows.length) downloadCsv(rows, 'sscasn_favorit.csv');
+    });
+
+    updateBookmarkCount();
+    initData();
+  </script>
+</body>
+</html>
