@@ -183,6 +183,15 @@
           </div>
 
           <div>
+            <label class="mb-1 block font-semibold text-slate-700">Tahapan Tes Seleksi</label>
+            <select id="filter-tes" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+              <option value="">Semua Tahapan Tes</option>
+              <option value="cat_only">Hanya CAT BKN (2 Tahap, Tanpa Tes Tambahan)</option>
+              <option value="has_extra">Ada Tes Tambahan / Non-CAT (3+ Tahap)</option>
+            </select>
+          </div>
+
+          <div>
             <label class="mb-1 block font-semibold text-slate-700">Tingkat Persaingan (Estimasi)</label>
             <select id="filter-persaingan" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
               <option value="">Semua Tingkat Persaingan</option>
@@ -252,6 +261,8 @@
             <option value="kebutuhan_desc">Kebutuhan Terbanyak</option>
             <option value="comp_asc">Persaingan: Rendah &rarr; Tinggi</option>
             <option value="comp_desc">Persaingan: Tinggi &rarr; Rendah</option>
+            <option value="tests_asc">Tahap Tes: Paling Sedikit</option>
+            <option value="tests_desc">Tahap Tes: Paling Banyak</option>
             <option value="match_desc">Kecocokan Profil Tertinggi</option>
             <option value="chance_desc">Estimasi Peluang Lolos Tertinggi</option>
             <option value="gaji_desc">Gaji Tertinggi</option>
@@ -552,6 +563,68 @@
       });
       syns.delete(j);
       return { base: j, synonyms: Array.from(syns) };
+    }
+
+    // Peta Pola Tes Lanjutan & SKB Tambahan Non-CAT per Instansi/Jabatan (mengacu PermenPANRB & pola instansi)
+    const EXTRA_TEST_PROFILES = [
+      { match: /badan intelijen negara/i, extra: ['Psikotes Lanjutan', 'Kesehatan & Kesamaptaan', 'Penelusuran Mental Ideologi', 'Wawancara Khusus'] },
+      { match: /kejaksaan/i, extra: ['Psikotes', 'Kesehatan Jiwa & Fisik', 'Kesamaptaan / Bela Diri', 'Wawancara'] },
+      { match: /kepolisian negara/i, extra: ['Pemeriksaan Kesehatan', 'Psikotes', 'Uji Kesamaptaan Jasmani'] },
+      { match: /imigrasi dan pemasyarakatan/i, extra: ['Tes Kesehatan & Pengamatan Fisik', 'Kesamaptaan Jasmani', 'Wawancara'] },
+      { match: /kementerian luar negeri/i, extra: ['Substansi & Bahasa Asing', 'Psikotes', 'Wawancara Panel'] },
+      { match: /kementerian keuangan|badan pemeriksa keuangan/i, extra: ['Psikotes / Kompetensi Teknis Tambahan', 'Wawancara'] },
+      { match: /badan siber dan sandi negara/i, extra: ['Psikotes', 'Tes Kesehatan & Keamanan', 'Wawancara'] },
+      { match: /mahkamah agung/i, extra: ['Psikotes', 'Wawancara'] },
+      { match: /kementerian hukum|hak asasi manusia/i, extra: ['Wawancara / Praktik Kerja'] },
+      { match: /kementerian agama/i, extra: ['Praktik Kerja & Moderasi Beragama', 'Wawancara'] },
+      { match: /pendidikan tinggi|pendidikan dasar/i, extra: ['Praktik Mengajar / Microteaching (untuk Dosen/Guru)', 'Wawancara'], onlyJabatan: /dosen|guru|widyaiswara/i },
+      { match: /kehutanan/i, extra: ['Uji Kesamaptaan / Fisik Lapangan'], onlyJabatan: /polisi kehutanan|kebakaran hutan|manggala/i },
+    ];
+
+    function analyzeTestStages(item) {
+      const isPPPK = (item.jenis_pengadaan || '').toUpperCase().includes('PPPK');
+      const inst = item.instansi || '';
+      const jab = item.nama_jabatan || '';
+      const extraTests = [];
+
+      for (let i = 0; i < EXTRA_TEST_PROFILES.length; i++) {
+        const rule = EXTRA_TEST_PROFILES[i];
+        if (rule.match.test(inst)) {
+          if (!rule.onlyJabatan || rule.onlyJabatan.test(jab)) {
+            rule.extra.forEach((t) => { if (!extraTests.includes(t)) extraTests.push(t); });
+          }
+        }
+      }
+
+      // Cek juga indikator fisik/bahasa dari persyaratan atau deskripsi jabatan
+      if (item._tagsSet.has('TOEFL/Bahasa Asing') && !extraTests.some((t) => /bahasa/i.test(t))) {
+        extraTests.push('Verifikasi / Uji Kemampuan Bahasa Asing');
+      }
+      if (/bela diri|tinggi badan|buta warna/i.test(item._search) && !extraTests.some((t) => /kesamaptaan|fisik|kesehatan/i.test(t))) {
+        extraTests.push('Pemeriksaan Fisik / Kesehatan');
+      }
+
+      const stages = isPPPK
+        ? [
+            { name: 'Seleksi Kompetensi CAT BKN', detail: 'Kompetensi Teknis, Manajerial & Sosial Kultural (termasuk Wawancara berbasis CAT)', type: 'CAT' },
+          ]
+        : [
+            { name: 'SKD (CAT BKN — Bobot 40%)', detail: 'TWK, TIU & TKP. Lolos passing grade & peringkat 3× kuota lanjut ke SKB.', type: 'CAT' },
+            { name: 'SKB (CAT BKN — Bobot 60%*)', detail: 'Kompetensi Bidang berbasis komputer sesuai rumpun jabatan.', type: 'CAT' },
+          ];
+
+      extraTests.forEach((t) => {
+        stages.push({ name: `Tes Tambahan: ${t}`, detail: 'SKB Non-CAT / Seleksi Teknis Tambahan oleh panitia instansi (*bobot terintegrasi ke SKB).', type: 'NON_CAT' });
+      });
+
+      return {
+        isPPPK,
+        totalTests: stages.length,
+        hasExtra: extraTests.length > 0,
+        extraCount: extraTests.length,
+        extraTests,
+        stages,
+      };
     }
 
     function evaluateItem(item) {
@@ -896,6 +969,7 @@
       const gajiMin = gajiRaw ? parseInt(gajiRaw, 10) : null;
       const disabilitas = document.getElementById('filter-disabilitas').value;
       const butuhStr = document.getElementById('filter-str').value;
+      const tesVal = document.getElementById('filter-tes').value;
       const persainganVal = document.getElementById('filter-persaingan').value;
 
       const incTags = [], excTags = [];
@@ -941,7 +1015,10 @@
 
         const evalRes = evaluateItem(r);
         r._eval = evalRes;
+        if (!r._tests) r._tests = analyzeTestStages(r);
 
+        if (tesVal === 'cat_only' && r._tests.hasExtra) continue;
+        if (tesVal === 'has_extra' && !r._tests.hasExtra) continue;
         if (persainganVal && evalRes.compLabel !== persainganVal) continue;
 
         if (state.jurusanMode === 'eligible' && hasActiveProfile()) {
@@ -957,6 +1034,8 @@
       matched.sort((a, b) => {
         if (sort === 'comp_asc') return (a._eval.ratio - b._eval.ratio) || (b.jumlah - a.jumlah);
         if (sort === 'comp_desc') return (b._eval.ratio - a._eval.ratio) || (a.jumlah - b.jumlah);
+        if (sort === 'tests_asc') return (a._tests.totalTests - b._tests.totalTests) || (b.jumlah - a.jumlah);
+        if (sort === 'tests_desc') return (b._tests.totalTests - a._tests.totalTests) || (b.jumlah - a.jumlah);
         if (sort === 'match_desc') return (b._eval.matchScore - a._eval.matchScore) || (b.jumlah - a.jumlah);
         if (sort === 'chance_desc') return (b._eval.chancePct - a._eval.chancePct) || (b._eval.matchScore - a._eval.matchScore);
         if (sort === 'kebutuhan_desc') return (b.jumlah - a.jumlah) || a.nama_jabatan.localeCompare(b.nama_jabatan);
@@ -1058,6 +1137,7 @@
             </div>
 
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${item._tests.hasExtra ? 'bg-violet-100 text-violet-800 border border-violet-200' : 'bg-sky-100 text-sky-800'}">${item._tests.totalTests} Tahap Tes${item._tests.hasExtra ? ' (+Non-CAT)' : ' (CAT BKN)'}</span>
               <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">${item.syarat_total} syarat</span>
               <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">${item.degreeCount} jurusan diterima</span>
               ${item.syarat_tags.map((t) => `<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">${esc(t)}</span>`).join('')}
@@ -1230,6 +1310,27 @@
             <div><span class="block text-slate-400">Wilayah / Pulau</span><span class="font-bold text-blue-700">${esc(item.wilayah)}</span></div>
             <div class="col-span-2"><span class="block text-slate-400">Kualifikasi Pendidikan (${item.degreeCount} jurusan)</span><span class="font-semibold text-slate-800">${esc(item.pendidikan || '-')}</span></div>
             ${item.jabatan_kode ? `<div class="col-span-2"><span class="block text-slate-400">Kode Jabatan</span><span class="font-mono text-slate-700">${esc(item.jabatan_kode)}</span></div>` : ''}
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-800">Kalkulasi Tahapan Tes (${(item._tests || analyzeTestStages(item)).totalTests} Tahap Ujian)</span>
+              <span class="rounded px-2 py-0.5 text-[10px] font-bold ${(item._tests || analyzeTestStages(item)).hasExtra ? 'bg-violet-100 text-violet-800' : 'bg-sky-100 text-sky-800'}">
+                ${(item._tests || analyzeTestStages(item)).hasExtra ? `+${(item._tests || analyzeTestStages(item)).extraCount} Tes Tambahan` : 'Murni CAT BKN'}
+              </span>
+            </div>
+            <ol class="space-y-1.5">
+              ${(item._tests || analyzeTestStages(item)).stages.map((st, idx) => `
+                <li class="flex items-start gap-2 rounded-lg bg-white p-2 border border-slate-200/80">
+                  <span class="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${st.type === 'CAT' ? 'bg-blue-100 text-blue-700' : 'bg-violet-100 text-violet-700'}">${idx + 1}</span>
+                  <div>
+                    <div class="font-bold text-slate-900">${esc(st.name)}</div>
+                    <div class="text-[11px] text-slate-500">${esc(st.detail)}</div>
+                  </div>
+                </li>
+              `).join('')}
+            </ol>
+            <p class="text-[10px] text-slate-400">Mengacu PermenPANRB &amp; pola historis SKB tambahan instansi. Ketentuan final mengikuti pengumuman resmi instansi 2026.</p>
           </div>
 
           ${ev.neededDocs.length ? `
@@ -1533,7 +1634,7 @@
     ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => {
       document.getElementById(id).addEventListener('input', scheduleFilter);
     });
-    ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-disabilitas', 'filter-str', 'filter-persaingan'].forEach((id) => {
+    ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-disabilitas', 'filter-str', 'filter-tes', 'filter-persaingan'].forEach((id) => {
       document.getElementById(id).addEventListener('change', () => { state.page = 1; applyFilterAndRender(); });
     });
 
@@ -1548,7 +1649,7 @@
 
     document.getElementById('btn-reset-filters').addEventListener('click', () => {
       ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => { document.getElementById(id).value = ''; });
-      ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-persaingan'].forEach((id) => { document.getElementById(id).value = ''; });
+      ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-tes', 'filter-persaingan'].forEach((id) => { document.getElementById(id).value = ''; });
       document.getElementById('filter-disabilitas').value = 'all';
       document.getElementById('filter-str').value = 'all';
       clearSearchBtn.classList.add('hidden');
