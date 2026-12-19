@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SSCASN 2026 Explorer — Analisis & Filter Formasi</title>
+  <title>SSCASN 2026 Explorer — Analisis Kecocokan & Peluang Formasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +15,7 @@
     .thin-scroll::-webkit-scrollbar-track { background: transparent; }
   </style>
 </head>
-<body class="h-full text-slate-800 antialiased">
+<body class="h-full text-slate-800 antialiased pb-16">
   <!-- Top Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
     <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -30,7 +30,7 @@
       </div>
 
       <!-- Global Search -->
-      <div class="flex-1 min-w-[240px] max-w-xl">
+      <div class="flex-1 min-w-[220px] max-w-xl">
         <div class="relative">
           <svg class="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
@@ -46,7 +46,11 @@
       </div>
 
       <!-- Actions -->
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-profile" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">
+          <span>Profil &amp; Analisis</span>
+          <span id="profile-active-dot" class="hidden h-2 w-2 rounded-full bg-emerald-300"></span>
+        </button>
         <button id="btn-toggle-analytics" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
           <span>Grafik</span>
         </button>
@@ -65,6 +69,24 @@
       <div id="event-tabs" class="mx-auto flex max-w-[1600px] items-center gap-2 overflow-x-auto px-4 py-2 thin-scroll"></div>
     </div>
   </header>
+
+  <!-- Active Profile Banner (when configured) -->
+  <div id="profile-banner" class="hidden border-b border-indigo-200 bg-indigo-50/90">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2 text-indigo-900">
+        <span class="font-bold">Mode Analisis Aktif:</span>
+        <span id="profile-summary-text" class="font-medium"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="jurusan-mode-select" class="rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-900 focus:outline-none">
+          <option value="all">Tampilkan Semua Formasi</option>
+          <option value="eligible">Hanya yang Bisa Dipilih (Cocok + Serumpun/Alternatif)</option>
+          <option value="alternative">Khusus Formasi Alternatif (Serumpun / Lintas Jabatan)</option>
+        </select>
+        <button id="btn-edit-profile-banner" class="rounded-lg bg-indigo-600 px-2.5 py-1 font-semibold text-white hover:bg-indigo-700">Ubah Profil</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Main Content -->
   <div class="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-4 lg:flex-row">
@@ -198,10 +220,12 @@
 
       <!-- Sort & Pagination Controls -->
       <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="font-semibold text-slate-500">Urutkan:</span>
           <select id="sort-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
             <option value="kebutuhan_desc">Kebutuhan Terbanyak</option>
+            <option value="match_desc">Kecocokan Profil Tertinggi</option>
+            <option value="chance_desc">Estimasi Peluang Lolos Tertinggi</option>
             <option value="gaji_desc">Gaji Tertinggi</option>
             <option value="syarat_asc">Syarat Paling Sedikit</option>
             <option value="jabatan_asc">Nama Jabatan (A-Z)</option>
@@ -219,7 +243,7 @@
       <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div id="results-list" class="space-y-2.5 xl:col-span-7">
           <div class="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-            Mengunduh & mengindeks 30.695 formasi SSCASN 2026...
+            Mengunduh &amp; mengindeks 30.695 formasi SSCASN 2026...
           </div>
         </div>
 
@@ -227,7 +251,7 @@
         <div class="hidden xl:block xl:col-span-5">
           <div id="detail-panel" class="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm thin-scroll">
             <div class="py-12 text-center text-sm text-slate-400">
-              Pilih salah satu formasi di sebelah kiri untuk melihat detail gaji, usia, deskripsi pekerjaan, dan persyaratan administrasi lengkap.
+              Pilih salah satu formasi di sebelah kiri untuk melihat analisis kecocokan, simulasi peluang lolos, checklist dokumen, dan persyaratan lengkap.
             </div>
           </div>
         </div>
@@ -235,11 +259,115 @@
     </main>
   </div>
 
+  <!-- Floating Compare Bar -->
+  <div id="compare-bar" class="fixed bottom-4 left-1/2 z-40 hidden -translate-x-1/2 items-center gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs text-white shadow-xl">
+    <span class="font-semibold"><span id="compare-count">0</span>/3 formasi dipilih untuk dibandingkan</span>
+    <button id="btn-open-compare" class="rounded-xl bg-blue-500 px-3 py-1.5 font-bold text-white hover:bg-blue-600">Bandingkan Sekarang</button>
+    <button id="btn-clear-compare" class="rounded-xl bg-slate-700 px-2.5 py-1.5 font-semibold text-slate-200 hover:bg-slate-600">Bersihkan</button>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Profil Pelamar &amp; Mesin Rekomendasi</h3>
+          <p class="text-[11px] text-slate-500">Isi profil Anda untuk menghitung skor kecocokan, estimasi peluang, dan mencari formasi alternatif lintas jabatan.</p>
+        </div>
+        <button id="btn-close-profile" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto p-5 text-xs thin-scroll">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Jenjang Pendidikan</label>
+            <select id="prof-jenjang" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2">
+              <option value="">Semua Jenjang</option>
+              <option value="SMA">SMA / SMK / Sederajat</option>
+              <option value="D-III">D-III</option>
+              <option value="S-1">S-1 / D-IV</option>
+              <option value="S-2">S-2 / Profesi</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="mb-1 block font-semibold text-slate-700">Jurusan / Program Studi Anda</label>
+            <input id="prof-jurusan" type="text" list="jurusan-suggestions" placeholder="Contoh: Teknik Informatika, Akuntansi, Hukum, Keperawatan" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+            <datalist id="jurusan-suggestions">
+              <option value="Teknik Informatika" />
+              <option value="Sistem Informasi" />
+              <option value="Ilmu Komputer" />
+              <option value="Akuntansi" />
+              <option value="Manajemen" />
+              <option value="Ekonomi Pembangunan" />
+              <option value="Hukum" />
+              <option value="Administrasi Publik" />
+              <option value="Ilmu Komunikasi" />
+              <option value="Psikologi" />
+              <option value="Keperawatan" />
+              <option value="Kesehatan Masyarakat" />
+              <option value="Farmasi" />
+              <option value="Teknik Sipil" />
+              <option value="Teknik Elektro" />
+              <option value="Statistika" />
+              <option value="Matematika" />
+              <option value="Pendidikan Guru Sekolah Dasar" />
+            </datalist>
+            <p class="mt-1 text-[11px] text-slate-400">Otomatis mendeteksi jurusan serumpun &amp; formasi terbuka semua jurusan.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Usia Anda (Tahun)</label>
+            <input id="prof-usia" type="number" min="18" max="65" placeholder="Misal: 25" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          </div>
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Preferensi Lokasi Penempatan</label>
+            <input id="prof-lokasi" type="text" placeholder="Contoh: Jakarta, Bandung, Jawa Timur" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="mb-1 block font-semibold text-slate-700">Skill / Minat / Pengalaman (pisahkan dengan koma)</label>
+          <input id="prof-skills" type="text" placeholder="Contoh: analisis data, jaringan, audit, hukum, pelayanan publik" class="w-full rounded-lg border border-slate-300 px-2.5 py-2" />
+        </div>
+
+        <div>
+          <label class="mb-1 block font-semibold text-slate-700">Asumsi Tingkat Keramaian Pesaing (Simulasi)</label>
+          <select id="prof-competition-level" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2">
+            <option value="0.5">Optimis / Sepi Peminat (0.5x baseline)</option>
+            <option value="1" selected>Normal / Realistis (1x baseline)</option>
+            <option value="2">Ketat / Ramai Peminat (2x baseline)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="mb-1.5 block font-semibold text-slate-700">Dokumen / Syarat Khusus yang Sudah Anda Miliki</label>
+          <div id="prof-docs-list" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between border-t border-slate-200 px-5 py-3">
+        <button id="btn-reset-profile" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">Reset Profil</button>
+        <button id="btn-save-profile" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Terapkan &amp; Hitung Kecocokan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Modal -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-2xl bg-white shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
+        <h3 class="text-sm font-bold text-slate-900">Perbandingan Formasi Head-to-Head</h3>
+        <button id="btn-close-compare" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
+      </div>
+      <div id="compare-body" class="flex-1 overflow-auto p-5 thin-scroll"></div>
+    </div>
+  </div>
+
   <!-- Mobile Detail Modal -->
   <div id="mobile-modal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-2 sm:items-center">
     <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl thin-scroll">
       <div class="mb-3 flex items-center justify-between border-b border-slate-100 pb-2">
-        <span class="text-xs font-bold uppercase tracking-wide text-slate-400">Detail Formasi</span>
+        <span class="text-xs font-bold uppercase tracking-wide text-slate-400">Detail &amp; Analisis Formasi</span>
         <button id="btn-close-mobile-modal" class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
       </div>
       <div id="mobile-modal-body"></div>
@@ -262,6 +390,50 @@
   </div>
 
   <script>
+    // Rumpun Jurusan / Sinonim untuk menemukan formasi alternatif lintas nama jabatan
+    const JURUSAN_CLUSTERS = [
+      ['teknik informatika', 'informatika', 'ilmu komputer', 'sistem informasi', 'teknologi informasi', 'rekayasa perangkat lunak', 'teknik komputer', 'komputer', 'sains data', 'manajemen informatika', 'sistem komputer'],
+      ['akuntansi', 'ekonomi akuntansi', 'perbankan', 'perpajakan', 'keuangan', 'manajemen keuangan', 'audit'],
+      ['manajemen', 'ekonomi manajemen', 'administrasi bisnis', 'administrasi niaga', 'bisnis', 'ekonomi', 'ekonomi pembangunan', 'ilmu ekonomi'],
+      ['hukum', 'ilmu hukum', 'hukum bisnis', 'hukum tata negara', 'hukum pidana', 'hukum perdata', 'syariah'],
+      ['administrasi publik', 'administrasi negara', 'ilmu pemerintahan', 'kebijakan publik', 'ilmu politik', 'hubungan internasional', 'sosiologi', 'antropologi'],
+      ['ilmu komunikasi', 'komunikasi', 'hubungan masyarakat', 'jurnalistik', 'penyiaran', 'desain komunikasi visual', 'dkv', 'multimedia'],
+      ['psikologi', 'bimbingan konseling', 'bimbingan dan konseling', 'manajemen sdm'],
+      ['statistika', 'matematika', 'sains data', 'aktuaria', 'ilmu komputer'],
+      ['keperawatan', 'ners', 'ilmu keperawatan', 'kebidanan', 'kesehatan masyarakat', 'gizi', 'farmasi', 'apoteker', 'kedokteran', 'analis kesehatan'],
+      ['teknik sipil', 'arsitektur', 'perencanaan wilayah dan kota', 'planologi', 'teknik lingkungan', 'geodesi', 'geomatika'],
+      ['teknik elektro', 'teknik mesin', 'teknik industri', 'teknik kimia', 'teknik fisika', 'mekatronika'],
+      ['pertanian', 'agroteknologi', 'agribisnis', 'kehutanan', 'peternakan', 'perikanan', 'kelautan', 'teknologi pangan', 'ilmu tanah'],
+      ['pendidikan guru sekolah dasar', 'pgsd', 'pendidikan agama', 'pendidikan bahasa', 'pendidikan matematika', 'pendidikan ipa', 'pendidikan ips', 'keguruan'],
+      ['kearsipan', 'perpustakaan', 'ilmu perpustakaan', 'sekretaris', 'administrasi perkantoran'],
+    ];
+
+    const ALL_DOCS = [
+      'TOEFL/Bahasa Asing',
+      'SKCK',
+      'Surat Sehat/Fisik',
+      'Akreditasi',
+      'Sertifikat Keahlian',
+      'Belum Menikah',
+      'Kesediaan Penempatan',
+      'Butuh STR',
+    ];
+
+    const defaultProfile = {
+      jenjang: '',
+      jurusan: '',
+      usia: '',
+      lokasi: '',
+      skills: '',
+      compMult: 1,
+      docs: {
+        'SKCK': true,
+        'Surat Sehat/Fisik': true,
+        'Akreditasi': true,
+        'Kesediaan Penempatan': true,
+      },
+    };
+
     const state = {
       events: [],
       eventMap: {},
@@ -271,17 +443,166 @@
       byId: {},
       filtered: [],
       event_id: '',
+      jurusanMode: 'all',
       page: 1,
       page_size: 25,
       sort: 'kebutuhan_desc',
       reqStates: {},
       selectedId: null,
       bookmarks: JSON.parse(localStorage.getItem('sscasn_bookmarks_v1') || '{}'),
+      compareIds: JSON.parse(localStorage.getItem('sscasn_compare_v1') || '[]'),
+      profile: { ...defaultProfile, ...JSON.parse(localStorage.getItem('sscasn_profile_v1') || '{}') },
+      simCompetitorsOverride: {}, // id -> number
     };
 
     const fmtNum = (n) => new Intl.NumberFormat('id-ID').format(n || 0);
     const fmtRp = (n) => n ? 'Rp ' + new Intl.NumberFormat('id-ID').format(n) : '-';
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function hasActiveProfile() {
+      const p = state.profile;
+      return Boolean((p.jurusan && p.jurusan.trim()) || p.jenjang || p.usia || (p.lokasi && p.lokasi.trim()) || (p.skills && p.skills.trim()));
+    }
+
+    function getSynonymsForJurusan(jurusanRaw) {
+      const j = jurusanRaw.trim().toLowerCase().replace(/^(s-?1|d-?iv|d-?iii|s-?2|d-?3|d-?4)\s+/i, '').trim();
+      if (!j) return { base: '', synonyms: [] };
+      const syns = new Set();
+      JURUSAN_CLUSTERS.forEach((cluster) => {
+        const hit = cluster.some((term) => j.includes(term) || term.includes(j));
+        if (hit) cluster.forEach((t) => syns.add(t));
+      });
+      syns.delete(j);
+      return { base: j, synonyms: Array.from(syns) };
+    }
+
+    function evaluateItem(item) {
+      const p = state.profile;
+      const active = hasActiveProfile();
+
+      // 1. Evaluasi Jurusan / Pendidikan
+      let eduMatch = 'none'; // 'exact' | 'synonym' | 'open' | 'none'
+      let eduReason = '';
+      const pendLow = item._pendLow;
+      const jenjangOk = !p.jenjang || pendLow.includes(p.jenjang.toLowerCase()) || (p.jenjang === 'S-1' && (pendLow.includes('d-iv') || pendLow.includes('sarjana')));
+
+      if (p.jurusan && p.jurusan.trim()) {
+        const { base, synonyms } = getSynonymsForJurusan(p.jurusan);
+        if (base && pendLow.includes(base) && jenjangOk) {
+          eduMatch = 'exact';
+          eduReason = `Jurusan "${p.jurusan}" tercantum langsung`;
+        } else if (synonyms.some((s) => pendLow.includes(s)) && jenjangOk) {
+          const hitSyn = synonyms.find((s) => pendLow.includes(s));
+          eduMatch = 'synonym';
+          eduReason = `Serumpun/setara dengan "${hitSyn}"`;
+        } else if ((pendLow.includes('semua jurusan') || pendLow.includes('semua bidang') || pendLow.includes('semua prodi')) && jenjangOk) {
+          eduMatch = 'open';
+          eduReason = 'Terbuka untuk semua jurusan pada jenjang ini';
+        } else if (!pendLow && jenjangOk) {
+          eduMatch = 'open';
+          eduReason = 'Kualifikasi jurusan tidak dibatasi spesifik';
+        }
+      } else if (p.jenjang) {
+        if (jenjangOk) {
+          eduMatch = 'open';
+          eduReason = `Sesuai jenjang ${p.jenjang}`;
+        }
+      }
+
+      // 2. Evaluasi Usia
+      const usiaNum = p.usia ? parseInt(p.usia, 10) : null;
+      let usiaOk = true;
+      if (usiaNum && !Number.isNaN(usiaNum)) {
+        if (item.usia_min !== null && usiaNum < item.usia_min) usiaOk = false;
+        if (item.usia_max !== null && usiaNum > item.usia_max) usiaOk = false;
+      }
+
+      // 3. Kesiapan Dokumen
+      const neededDocs = [...(item.syarat_tags || [])];
+      if (item.is_butuh_str) neededDocs.push('Butuh STR');
+      const missingDocs = neededDocs.filter((d) => !p.docs[d]);
+      const readyRatio = neededDocs.length ? (neededDocs.length - missingDocs.length) / neededDocs.length : 1;
+
+      // 4. Skor Kecocokan (0-100)
+      let matchScore = 0;
+      if (active) {
+        // Pendidikan (45)
+        if (!p.jurusan && !p.jenjang) matchScore += 30;
+        else if (eduMatch === 'exact') matchScore += 45;
+        else if (eduMatch === 'synonym' || eduMatch === 'open') matchScore += 34;
+
+        // Usia (20)
+        if (!usiaNum) matchScore += 15;
+        else if (usiaOk) matchScore += 20;
+
+        // Dokumen (20)
+        matchScore += Math.round(readyRatio * 20);
+
+        // Lokasi & Skill (15)
+        let bonus = 0;
+        if (p.lokasi && p.lokasi.trim()) {
+          const loks = p.lokasi.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+          if (loks.some((l) => item._lokLow.includes(l))) bonus += 7;
+        } else {
+          bonus += 4;
+        }
+        if (p.skills && p.skills.trim()) {
+          const skills = p.skills.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+          const hitCount = skills.filter((sk) => item._search.includes(sk)).length;
+          if (skills.length) bonus += Math.min(8, Math.round((hitCount / skills.length) * 8));
+        } else {
+          bonus += 4;
+        }
+        matchScore += bonus;
+      } else {
+        matchScore = 50;
+      }
+      matchScore = Math.max(0, Math.min(100, matchScore));
+
+      // 5. Estimasi Persaingan & Peluang Lolos (Simulasi Berbasis Struktur Data)
+      const degCount = item.degreeCount || 1;
+      let estApplicantsPerSeat = 45;
+      // Semakin banyak jurusan yang boleh daftar, pesaing makin padat
+      estApplicantsPerSeat += Math.min(180, degCount * 11);
+      // Formasi khusus lebih sepi dibanding UMUM
+      if (item.jenis_formasi && item.jenis_formasi !== 'UMUM') estApplicantsPerSeat *= 0.35;
+      // Syarat khusus menyaring pelamar
+      if (item._tagsSet.has('TOEFL/Bahasa Asing')) estApplicantsPerSeat *= 0.55;
+      if (item._tagsSet.has('Sertifikat Keahlian') || item.is_butuh_str) estApplicantsPerSeat *= 0.6;
+      if (item._tagsSet.has('Belum Menikah')) estApplicantsPerSeat *= 0.7;
+      // Gaji tinggi menarik lebih banyak peminat
+      if ((item.penghasilan_max || 0) >= 10000000) estApplicantsPerSeat *= 1.35;
+      // Kuota besar sedikit mengencerkan rasio
+      const kuota = Math.max(1, item.jumlah || 1);
+      const mult = Number(p.compMult || 1);
+      const estTotalCompetitors = Math.max(kuota, Math.round(kuota * estApplicantsPerSeat * mult * (1 / Math.pow(kuota, 0.15))));
+      const rawChancePct = Math.min(99, Math.max(0.2, (kuota / estTotalCompetitors) * 100));
+
+      let compLabel = 'Sedang', compCls = 'bg-amber-100 text-amber-800';
+      const ratio = estTotalCompetitors / kuota;
+      if (ratio <= 35) { compLabel = 'Relatif Longgar'; compCls = 'bg-emerald-100 text-emerald-800'; }
+      else if (ratio >= 130) { compLabel = 'Sangat Ketat'; compCls = 'bg-rose-100 text-rose-800'; }
+      else if (ratio >= 80) { compLabel = 'Ketat'; compCls = 'bg-orange-100 text-orange-800'; }
+
+      // Peluang gabungan (untuk sorting/rekomendasi)
+      const combinedScore = Math.round((matchScore * 0.65) + (Math.min(100, rawChancePct * 8) * 0.35));
+
+      return {
+        active,
+        matchScore,
+        eduMatch,
+        eduReason,
+        usiaOk,
+        missingDocs,
+        neededDocs,
+        estTotalCompetitors,
+        ratio: Math.round(ratio),
+        chancePct: rawChancePct,
+        compLabel,
+        compCls,
+        combinedScore,
+      };
+    }
 
     async function initData() {
       const res = await fetch('./data/sscasn_compact.json');
@@ -291,10 +612,7 @@
       state.reqs = data.reqs || [];
       state.reqRules = data.req_rules || [];
 
-      const instCounts = {};
-      const pengCounts = {};
-      const formCounts = {};
-      const tagCounts = {};
+      const instCounts = {}, pengCounts = {}, formCounts = {}, tagCounts = {};
       state.reqRules.forEach((t) => { tagCounts[t] = 0; });
 
       let totalKeb = 0;
@@ -305,6 +623,9 @@
         if (raw.f) formCounts[raw.f] = (formCounts[raw.f] || 0) + 1;
         (raw.t || []).forEach((t) => { tagCounts[t] = (tagCounts[t] || 0) + 1; });
 
+        const pendStr = raw.d || '';
+        const degreeCount = pendStr ? pendStr.split('|').length : 1;
+
         const item = {
           id: raw.id,
           event_id: raw.e,
@@ -314,7 +635,8 @@
           jenis_formasi: raw.f,
           jabatan_kode: raw.k,
           nama_jabatan: raw.j,
-          pendidikan: raw.d,
+          pendidikan: pendStr,
+          degreeCount,
           lokasi_formasi: raw.l,
           jumlah: raw.n,
           usia_min: raw.u0,
@@ -328,8 +650,8 @@
           syarat_total: (raw.r || []).length,
           syarat_tags: raw.t || [],
           _tagsSet: new Set(raw.t || []),
-          _search: `${raw.j} ${raw.i} ${raw.l} ${raw.d} ${raw.k} ${raw.desc || ''}`.toLowerCase(),
-          _pendLow: (raw.d || '').toLowerCase(),
+          _search: `${raw.j} ${raw.i} ${raw.l} ${pendStr} ${raw.k} ${raw.desc || ''}`.toLowerCase(),
+          _pendLow: pendStr.toLowerCase(),
           _lokLow: (raw.l || '').toLowerCase(),
         };
         if (item.id) state.byId[item.id] = item;
@@ -339,7 +661,6 @@
       document.getElementById('header-subtitle').textContent =
         `${fmtNum(state.allItems.length)} formasi • ${fmtNum(totalKeb)} total kebutuhan`;
 
-      // Event tabs
       const tabsEl = document.getElementById('event-tabs');
       const tabs = [{ id: '', nama: 'Semua Seleksi', count: state.allItems.length }, ...state.events];
       tabsEl.innerHTML = tabs.map((ev) => {
@@ -357,12 +678,10 @@
         });
       });
 
-      // Instansi datalist
       const instSorted = Object.entries(instCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       document.getElementById('instansi-datalist').innerHTML =
         instSorted.map(([k, v]) => `<option value="${esc(k)}">${esc(k)} (${fmtNum(v)})</option>`).join('');
 
-      // Selects
       const pengEl = document.getElementById('filter-pengadaan');
       Object.entries(pengCounts).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => {
         pengEl.insertAdjacentHTML('beforeend', `<option value="${esc(k)}">${esc(k)} (${fmtNum(v)})</option>`);
@@ -373,8 +692,26 @@
       });
 
       state.tagCounts = tagCounts;
+      syncProfileUI();
       renderReqFilters();
       applyFilterAndRender();
+    }
+
+    function syncProfileUI() {
+      const p = state.profile;
+      const active = hasActiveProfile();
+      document.getElementById('profile-active-dot').classList.toggle('hidden', !active);
+      document.getElementById('profile-banner').classList.toggle('hidden', !active);
+      if (active) {
+        const parts = [];
+        if (p.jenjang) parts.push(p.jenjang);
+        if (p.jurusan) parts.push(p.jurusan);
+        if (p.usia) parts.push(`${p.usia} thn`);
+        if (p.lokasi) parts.push(`Lokasi: ${p.lokasi}`);
+        if (p.skills) parts.push(`Skill: ${p.skills}`);
+        document.getElementById('profile-summary-text').textContent = parts.join(' • ');
+      }
+      document.getElementById('jurusan-mode-select').value = state.jurusanMode;
     }
 
     function renderEventTabsActive() {
@@ -455,34 +792,33 @@
         if (butuhStr === 'no' && r.is_butuh_str) continue;
 
         let ok = true;
-        for (let t = 0; t < incTags.length; t++) {
-          if (!r._tagsSet.has(incTags[t])) { ok = false; break; }
-        }
+        for (let t = 0; t < incTags.length; t++) if (!r._tagsSet.has(incTags[t])) { ok = false; break; }
         if (!ok) continue;
-        for (let t = 0; t < excTags.length; t++) {
-          if (r._tagsSet.has(excTags[t])) { ok = false; break; }
-        }
+        for (let t = 0; t < excTags.length; t++) if (r._tagsSet.has(excTags[t])) { ok = false; break; }
+        if (!ok) continue;
+        for (let t = 0; t < pendTerms.length; t++) if (!r._pendLow.includes(pendTerms[t])) { ok = false; break; }
+        if (!ok) continue;
+        for (let t = 0; t < lokTerms.length; t++) if (!r._lokLow.includes(lokTerms[t])) { ok = false; break; }
+        if (!ok) continue;
+        for (let t = 0; t < qTerms.length; t++) if (!r._search.includes(qTerms[t])) { ok = false; break; }
         if (!ok) continue;
 
-        for (let t = 0; t < pendTerms.length; t++) {
-          if (!r._pendLow.includes(pendTerms[t])) { ok = false; break; }
+        const evalRes = evaluateItem(r);
+        r._eval = evalRes;
+
+        if (state.jurusanMode === 'eligible' && hasActiveProfile()) {
+          if (evalRes.eduMatch === 'none' || !evalRes.usiaOk) continue;
+        } else if (state.jurusanMode === 'alternative' && hasActiveProfile()) {
+          if ((evalRes.eduMatch !== 'synonym' && evalRes.eduMatch !== 'open') || !evalRes.usiaOk) continue;
         }
-        if (!ok) continue;
-        for (let t = 0; t < lokTerms.length; t++) {
-          if (!r._lokLow.includes(lokTerms[t])) { ok = false; break; }
-        }
-        if (!ok) continue;
-        for (let t = 0; t < qTerms.length; t++) {
-          if (!r._search.includes(qTerms[t])) { ok = false; break; }
-        }
-        if (!ok) continue;
 
         matched.push(r);
       }
 
-      // Sort
       const sort = state.sort;
       matched.sort((a, b) => {
+        if (sort === 'match_desc') return (b._eval.matchScore - a._eval.matchScore) || (b.jumlah - a.jumlah);
+        if (sort === 'chance_desc') return (b._eval.chancePct - a._eval.chancePct) || (b._eval.matchScore - a._eval.matchScore);
         if (sort === 'kebutuhan_desc') return (b.jumlah - a.jumlah) || a.nama_jabatan.localeCompare(b.nama_jabatan);
         if (sort === 'gaji_desc') return ((b.penghasilan_max || b.penghasilan_min || 0) - (a.penghasilan_max || a.penghasilan_min || 0)) || (b.jumlah - a.jumlah);
         if (sort === 'syarat_asc') return (a.syarat_total - b.syarat_total) || (b.jumlah - a.jumlah);
@@ -492,7 +828,6 @@
       });
       state.filtered = matched;
 
-      // KPIs & Charts
       let totalKeb = 0, gajiSum = 0, gajiCnt = 0;
       const instMap = {}, jabMap = {};
       for (let i = 0; i < matched.length; i++) {
@@ -520,8 +855,7 @@
       document.getElementById('btn-next-page').disabled = state.page >= totalPages;
 
       const start = (state.page - 1) * state.page_size;
-      const pageItems = matched.slice(start, start + state.page_size);
-      renderList(pageItems);
+      renderList(matched.slice(start, start + state.page_size));
     }
 
     function renderList(pageItems) {
@@ -531,13 +865,22 @@
         return;
       }
 
+      const profActive = hasActiveProfile();
       listEl.innerHTML = pageItems.map((item) => {
+        const ev = item._eval || evaluateItem(item);
         const isSel = item.id === state.selectedId;
         const isFav = Boolean(state.bookmarks[item.id]);
+        const isCmp = state.compareIds.includes(item.id);
         const gajiStr = (item.penghasilan_min || item.penghasilan_max)
           ? `${fmtRp(item.penghasilan_min)} – ${fmtRp(item.penghasilan_max)}`
           : 'Gaji tidak dicantumkan';
         const usiaStr = (item.usia_min || item.usia_max) ? `${item.usia_min || '?'}–${item.usia_max || '?'} thn` : '-';
+
+        const matchCls = ev.matchScore >= 80 ? 'bg-emerald-100 text-emerald-800' : (ev.matchScore >= 60 ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800');
+        let eduBadge = '';
+        if (ev.eduMatch === 'exact') eduBadge = `<span class="rounded-md bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">Jurusan Cocok</span>`;
+        else if (ev.eduMatch === 'synonym') eduBadge = `<span class="rounded-md bg-purple-50 border border-purple-200 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">Alternatif Serumpun</span>`;
+        else if (ev.eduMatch === 'open') eduBadge = `<span class="rounded-md bg-cyan-50 border border-cyan-200 px-1.5 py-0.5 text-[10px] font-bold text-cyan-700">Terbuka Semua Jurusan</span>`;
 
         return `
           <div data-id="${esc(item.id)}" class="formasi-card cursor-pointer rounded-2xl border p-4 transition ${
@@ -549,13 +892,21 @@
                   <span class="rounded-md bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">${esc(item.jenis_pengadaan || 'CASN')}</span>
                   <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">${esc(item.jenis_formasi || 'UMUM')}</span>
                   <span class="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">${fmtNum(item.jumlah)} kebutuhan</span>
+                  ${profActive ? `<span class="rounded-md px-2 py-0.5 text-[10px] font-extrabold ${matchCls}">Cocok ${ev.matchScore}%</span>` : ''}
+                  <span class="rounded-md px-2 py-0.5 text-[10px] font-bold ${ev.compCls}">Persaingan: ${ev.compLabel} (~${ev.chancePct.toFixed(1)}%)</span>
+                  ${eduBadge}
                 </div>
                 <h3 class="text-sm font-bold text-slate-900 leading-snug">${esc(item.nama_jabatan)}</h3>
                 <p class="mt-0.5 text-xs font-semibold text-indigo-700">${esc(item.instansi)}</p>
               </div>
-              <button data-fav-id="${esc(item.id)}" title="Simpan ke Favorit" class="btn-fav shrink-0 rounded-lg border px-2 py-1 text-xs font-bold transition ${
-                isFav ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 bg-white text-slate-400 hover:text-amber-600'
-              }">${isFav ? '★' : '☆'}</button>
+              <div class="flex shrink-0 items-center gap-1">
+                <button data-cmp-id="${esc(item.id)}" title="Bandingkan Formasi" class="btn-cmp rounded-lg border px-2 py-1 text-[11px] font-bold transition ${
+                  isCmp ? 'border-blue-400 bg-blue-100 text-blue-700' : 'border-slate-200 bg-white text-slate-500 hover:text-blue-600'
+                }">${isCmp ? '✓ Banding' : '+ Banding'}</button>
+                <button data-fav-id="${esc(item.id)}" title="Simpan ke Favorit" class="btn-fav rounded-lg border px-2 py-1 text-xs font-bold transition ${
+                  isFav ? 'border-amber-300 bg-amber-100 text-amber-700' : 'border-slate-200 bg-white text-slate-400 hover:text-amber-600'
+                }">${isFav ? '★' : '☆'}</button>
+              </div>
             </div>
 
             <div class="mt-2.5 grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
@@ -567,6 +918,7 @@
 
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
               <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">${item.syarat_total} syarat</span>
+              <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">${item.degreeCount} jurusan diterima</span>
               ${item.syarat_tags.map((t) => `<span class="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">${esc(t)}</span>`).join('')}
             </div>
           </div>
@@ -575,7 +927,7 @@
 
       listEl.querySelectorAll('.formasi-card').forEach((card) => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('.btn-fav')) return;
+          if (e.target.closest('.btn-fav') || e.target.closest('.btn-cmp')) return;
           const item = state.byId[card.dataset.id];
           if (item) selectItem(item);
         });
@@ -587,6 +939,12 @@
           if (item) toggleBookmark(item);
         });
       });
+      listEl.querySelectorAll('.btn-cmp').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCompare(btn.dataset.cmpId);
+        });
+      });
 
       if (pageItems.length && !state.selectedId && window.innerWidth >= 1280) {
         selectItem(pageItems[0], false);
@@ -595,10 +953,7 @@
 
     function renderBarChart(elId, rows, colorCls) {
       const el = document.getElementById(elId);
-      if (!rows || !rows.length) {
-        el.innerHTML = '<div class="text-slate-400">Tidak ada data</div>';
-        return;
-      }
+      if (!rows || !rows.length) { el.innerHTML = '<div class="text-slate-400">Tidak ada data</div>'; return; }
       const max = Math.max(...rows.map((r) => r.total), 1);
       el.innerHTML = rows.map((r) => {
         const pct = Math.max(4, Math.round((r.total / max) * 100));
@@ -620,12 +975,49 @@
       return (item.req_ids || []).map((id) => state.reqs[id]).filter(Boolean);
     }
 
+    function findAlternativeFormations(item) {
+      if (!hasActiveProfile() || !state.profile.jurusan) return [];
+      const res = [];
+      for (let i = 0; i < state.allItems.length; i++) {
+        const cand = state.allItems[i];
+        if (cand.id === item.id) continue;
+        if (cand.nama_jabatan === item.nama_jabatan) continue;
+        const ev = cand._eval || evaluateItem(cand);
+        if ((ev.eduMatch === 'exact' || ev.eduMatch === 'synonym') && ev.usiaOk) {
+          res.push({ item: cand, ev });
+        }
+      }
+      res.sort((a, b) => (b.ev.matchScore - a.ev.matchScore) || (b.item.jumlah - a.item.jumlah));
+      return res.slice(0, 4);
+    }
+
     function renderDetailHtml(item) {
+      const ev = item._eval || evaluateItem(item);
       const gajiStr = (item.penghasilan_min || item.penghasilan_max)
         ? `${fmtRp(item.penghasilan_min)} – ${fmtRp(item.penghasilan_max)}`
         : 'Tidak dicantumkan';
       const isFav = Boolean(state.bookmarks[item.id]);
       const reqs = getReqs(item);
+
+      // Simulasi pesaing (bisa diubah slider)
+      const simVal = state.simCompetitorsOverride[item.id] || ev.estTotalCompetitors;
+      const kuota = Math.max(1, item.jumlah || 1);
+      const simChance = Math.min(100, (kuota / Math.max(1, simVal)) * 100);
+      const simRatio = Math.max(1, Math.round(simVal / kuota));
+
+      // Poin pertimbangan Pro/Kontra
+      const pros = [], cons = [];
+      if (item.jumlah >= 5) pros.push(`Kuota cukup besar (${fmtNum(item.jumlah)} kursi).`);
+      else pros.push(`Kuota spesifik (${fmtNum(item.jumlah)} kursi).`);
+      if (item.degreeCount <= 3) pros.push(`Hanya ${item.degreeCount} kualifikasi jurusan yang diterima (pesaing lebih terseleksi).`);
+      else cons.push(`${item.degreeCount} kualifikasi jurusan berbeda bisa melamar (persaingan lebih luas).`);
+      if ((item.penghasilan_max || 0) >= 8000000) pros.push(`Estimasi gaji atas kompetitif (${fmtRp(item.penghasilan_max)}).`);
+      if (ev.active && ev.eduMatch === 'exact') pros.push(ev.eduReason + '.');
+      if (ev.active && (ev.eduMatch === 'synonym' || ev.eduMatch === 'open')) pros.push(`Alternatif valid: ${ev.eduReason}.`);
+      if (ev.active && !ev.usiaOk) cons.push(`Usia Anda di luar rentang (${item.usia_min || '?'}–${item.usia_max || '?'} tahun).`);
+      if (ev.missingDocs.length) cons.push(`Perlu menyiapkan dokumen: ${ev.missingDocs.join(', ')}.`);
+
+      const alts = findAlternativeFormations(item);
 
       return `
         <div class="space-y-4">
@@ -640,20 +1032,89 @@
             }">${isFav ? '★ Tersimpan' : '☆ Simpan'}</button>
           </div>
 
+          <!-- Analisis Kecocokan & Simulasi Peluang -->
+          <div class="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 to-blue-50/50 p-3.5 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-indigo-950">Analisis Keputusan &amp; Simulasi Peluang</span>
+              ${!ev.active ? `<button onclick="openProfileModal()" class="text-[11px] font-bold text-indigo-600 underline">Isi Profil untuk Skor Akurat</button>` : ''}
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-xl bg-white p-2.5 border border-indigo-100">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Kecocokan Profil</div>
+                <div class="mt-0.5 text-lg font-extrabold ${ev.matchScore >= 80 ? 'text-emerald-600' : 'text-blue-600'}">
+                  ${ev.active ? `${ev.matchScore}%` : 'Profil Kosong'}
+                </div>
+                <div class="text-[10px] text-slate-500">${ev.eduReason || 'Isi jurusan & usia Anda'}</div>
+              </div>
+              <div class="rounded-xl bg-white p-2.5 border border-indigo-100">
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Simulasi Peluang Kuota</div>
+                <div id="sim-chance-text" class="mt-0.5 text-lg font-extrabold text-indigo-700">${simChance.toFixed(1)}%</div>
+                <div id="sim-ratio-text" class="text-[10px] text-slate-500">Rasio 1 : ${fmtNum(simRatio)} (${fmtNum(simVal)} pesaing)</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                <span>Simulasi Jumlah Pesaing: <strong id="sim-slider-val">${fmtNum(simVal)}</strong> pelamar</span>
+                <span>Kuota: ${fmtNum(kuota)}</span>
+              </div>
+              <input type="range" min="${kuota}" max="${Math.max(500, kuota * 300)}" value="${simVal}"
+                oninput="updateCompetitorSim('${esc(item.id)}', ${kuota}, this.value)"
+                class="w-full accent-indigo-600 cursor-pointer" />
+              <p class="mt-1 text-[10px] text-slate-500">Catatan: API publik SSCASN BKN tidak menyediakan jumlah pelamar real-time. Angka awal adalah estimasi dari kuota, jumlah jurusan diterima, dan syarat khusus.</p>
+            </div>
+
+            <!-- Pro & Kontra -->
+            <div class="space-y-1 pt-1 border-t border-indigo-100/80">
+              ${pros.map((x) => `<div class="text-[11px] text-emerald-800">✓ ${esc(x)}</div>`).join('')}
+              ${cons.map((x) => `<div class="text-[11px] text-amber-800">⚠ ${esc(x)}</div>`).join('')}
+            </div>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5 rounded-xl bg-slate-50 p-3 text-xs">
             <div><span class="block text-slate-400">Kebutuhan</span><span class="font-bold text-slate-900">${fmtNum(item.jumlah)} orang</span></div>
             <div><span class="block text-slate-400">Jenis Pengadaan / Formasi</span><span class="font-bold text-slate-900">${esc(item.jenis_pengadaan)} • ${esc(item.jenis_formasi)}</span></div>
             <div><span class="block text-slate-400">Rentang Usia</span><span class="font-bold text-slate-900">${item.usia_min || '?'} – ${item.usia_max || '?'} tahun</span></div>
             <div><span class="block text-slate-400">Estimasi Gaji</span><span class="font-bold text-emerald-700">${esc(gajiStr)}</span></div>
             <div class="col-span-2"><span class="block text-slate-400">Lokasi Penempatan</span><span class="font-semibold text-slate-800">${esc(item.lokasi_formasi || '-')}</span></div>
-            <div class="col-span-2"><span class="block text-slate-400">Kualifikasi Pendidikan</span><span class="font-semibold text-slate-800">${esc(item.pendidikan || '-')}</span></div>
+            <div class="col-span-2"><span class="block text-slate-400">Kualifikasi Pendidikan (${item.degreeCount} jurusan)</span><span class="font-semibold text-slate-800">${esc(item.pendidikan || '-')}</span></div>
             ${item.jabatan_kode ? `<div class="col-span-2"><span class="block text-slate-400">Kode Jabatan</span><span class="font-mono text-slate-700">${esc(item.jabatan_kode)}</span></div>` : ''}
           </div>
+
+          ${ev.neededDocs.length ? `
+            <div>
+              <h4 class="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">Checklist Kesiapan Syarat Khusus</h4>
+              <div class="flex flex-wrap gap-1.5">
+                ${ev.neededDocs.map((d) => {
+                  const ready = Boolean(state.profile.docs[d]);
+                  return `<span class="rounded-lg border px-2 py-1 text-[11px] font-semibold ${ready ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700'}">${ready ? '✓' : '!'} ${esc(d)}</span>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
 
           ${item.jobdesc ? `
             <div>
               <h4 class="mb-1 text-xs font-bold uppercase tracking-wide text-slate-500">Deskripsi Pekerjaan</h4>
               <p class="text-xs leading-relaxed text-slate-700">${esc(item.jobdesc)}</p>
+            </div>
+          ` : ''}
+
+          ${alts.length ? `
+            <div class="rounded-xl border border-purple-200 bg-purple-50/50 p-3">
+              <h4 class="mb-2 text-xs font-bold text-purple-900">Formasi Alternatif untuk Jurusan Anda (Nama Jabatan Berbeda)</h4>
+              <div class="space-y-1.5">
+                ${alts.map(({ item: a, ev: aev }) => `
+                  <button onclick="selectById('${esc(a.id)}')" class="w-full rounded-lg border border-purple-200 bg-white p-2 text-left text-[11px] hover:bg-purple-50 transition">
+                    <div class="flex justify-between gap-2 font-bold text-slate-900">
+                      <span class="truncate">${esc(a.nama_jabatan)}</span>
+                      <span class="shrink-0 text-emerald-700">Cocok ${aev.matchScore}%</span>
+                    </div>
+                    <div class="text-indigo-700 font-medium truncate">${esc(a.instansi)} • ${fmtNum(a.jumlah)} kursi</div>
+                  </button>
+                `).join('')}
+              </div>
             </div>
           ` : ''}
 
@@ -685,6 +1146,24 @@
       `;
     }
 
+    window.updateCompetitorSim = (id, kuota, rawVal) => {
+      const val = Math.max(kuota, parseInt(rawVal, 10) || kuota);
+      state.simCompetitorsOverride[id] = val;
+      const pct = Math.min(100, (kuota / val) * 100);
+      const ratio = Math.max(1, Math.round(val / kuota));
+      const cEl = document.getElementById('sim-chance-text');
+      const rEl = document.getElementById('sim-ratio-text');
+      const sEl = document.getElementById('sim-slider-val');
+      if (cEl) cEl.textContent = `${pct.toFixed(1)}%`;
+      if (rEl) rEl.textContent = `Rasio 1 : ${fmtNum(ratio)} (${fmtNum(val)} pesaing)`;
+      if (sEl) sEl.textContent = fmtNum(val);
+    };
+
+    window.selectById = (id) => {
+      const item = state.byId[id];
+      if (item) selectItem(item, true);
+    };
+
     function selectItem(item, openMobile = true) {
       state.selectedId = item.id;
       const html = renderDetailHtml(item);
@@ -703,31 +1182,161 @@
       }
     }
 
-    function updateBookmarkCount() {
-      document.getElementById('bookmark-count').textContent = Object.keys(state.bookmarks).length;
+    // Compare functions
+    function updateCompareBar() {
+      const bar = document.getElementById('compare-bar');
+      document.getElementById('compare-count').textContent = state.compareIds.length;
+      if (state.compareIds.length > 0) {
+        bar.classList.remove('hidden');
+        bar.classList.add('flex');
+      } else {
+        bar.classList.add('hidden');
+        bar.classList.remove('flex');
+      }
     }
 
+    function toggleCompare(id) {
+      const idx = state.compareIds.indexOf(id);
+      if (idx >= 0) state.compareIds.splice(idx, 1);
+      else {
+        if (state.compareIds.length >= 3) state.compareIds.shift();
+        state.compareIds.push(id);
+      }
+      localStorage.setItem('sscasn_compare_v1', JSON.stringify(state.compareIds));
+      updateCompareBar();
+      const start = (state.page - 1) * state.page_size;
+      renderList(state.filtered.slice(start, start + state.page_size));
+    }
+
+    function renderCompareModal() {
+      const items = state.compareIds.map((id) => state.byId[id]).filter(Boolean);
+      const body = document.getElementById('compare-body');
+      if (!items.length) { body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Pilih hingga 3 formasi untuk dibandingkan.</div>'; return; }
+
+      const rows = [
+        ['Jabatan', (x) => `<strong class="text-slate-900">${esc(x.nama_jabatan)}</strong>`],
+        ['Instansi', (x) => `<span class="font-semibold text-indigo-700">${esc(x.instansi)}</span>`],
+        ['Pengadaan / Formasi', (x) => `${esc(x.jenis_pengadaan)} • ${esc(x.jenis_formasi)}`],
+        ['Kebutuhan Kuota', (x) => `<strong class="text-emerald-700">${fmtNum(x.jumlah)} kursi</strong>`],
+        ['Estimasi Gaji', (x) => `${fmtRp(x.penghasilan_min)} – ${fmtRp(x.penghasilan_max)}`],
+        ['Rentang Usia', (x) => `${x.usia_min || '?'} – ${x.usia_max || '?'} tahun`],
+        ['Lokasi', (x) => esc(x.lokasi_formasi || '-')],
+        ['Kecocokan Profil', (x) => { const e = x._eval || evaluateItem(x); return e.active ? `<strong>${e.matchScore}%</strong> (${esc(e.eduReason || '-')})` : 'Isi profil dulu'; }],
+        ['Estimasi Persaingan', (x) => { const e = x._eval || evaluateItem(x); return `<strong>${e.compLabel}</strong> (~${e.chancePct.toFixed(1)}% / 1:${fmtNum(e.ratio)})`; }],
+        ['Jumlah Jurusan Diterima', (x) => `${x.degreeCount} jurusan`],
+        ['Syarat Khusus', (x) => x.syarat_tags.length ? esc(x.syarat_tags.join(', ')) : 'Tidak ada syarat khusus'],
+      ];
+
+      body.innerHTML = `
+        <table class="w-full border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50">
+              <th class="p-2.5 text-left font-bold text-slate-600 w-44">Kriteria</th>
+              ${items.map((x) => `<th class="p-2.5 text-left font-bold text-slate-900">${esc(x.nama_jabatan)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(([label, fn]) => `
+              <tr class="border-b border-slate-100">
+                <td class="p-2.5 font-semibold text-slate-500 align-top">${label}</td>
+                ${items.map((x) => `<td class="p-2.5 align-top">${fn(x)}</td>`).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // Profile Modal
+    window.openProfileModal = () => {
+      const p = state.profile;
+      document.getElementById('prof-jenjang').value = p.jenjang || '';
+      document.getElementById('prof-jurusan').value = p.jurusan || '';
+      document.getElementById('prof-usia').value = p.usia || '';
+      document.getElementById('prof-lokasi').value = p.lokasi || '';
+      document.getElementById('prof-skills').value = p.skills || '';
+      document.getElementById('prof-competition-level').value = String(p.compMult || 1);
+
+      document.getElementById('prof-docs-list').innerHTML = ALL_DOCS.map((d) => {
+        const checked = p.docs && p.docs[d] ? 'checked' : '';
+        return `
+          <label class="flex items-center gap-2 rounded-lg border border-slate-200 p-2 cursor-pointer hover:bg-slate-50">
+            <input type="checkbox" class="prof-doc-cb accent-indigo-600" value="${esc(d)}" ${checked} />
+            <span class="font-medium text-slate-700">${esc(d)}</span>
+          </label>
+        `;
+      }).join('');
+
+      const m = document.getElementById('profile-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+
+    function closeProfileModal() {
+      const m = document.getElementById('profile-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    document.getElementById('btn-open-profile').addEventListener('click', window.openProfileModal);
+    document.getElementById('btn-edit-profile-banner').addEventListener('click', window.openProfileModal);
+    document.getElementById('btn-close-profile').addEventListener('click', closeProfileModal);
+
+    document.getElementById('btn-save-profile').addEventListener('click', () => {
+      const docs = {};
+      document.querySelectorAll('.prof-doc-cb').forEach((cb) => { docs[cb.value] = cb.checked; });
+      state.profile = {
+        jenjang: document.getElementById('prof-jenjang').value,
+        jurusan: document.getElementById('prof-jurusan').value.trim(),
+        usia: document.getElementById('prof-usia').value.trim(),
+        lokasi: document.getElementById('prof-lokasi').value.trim(),
+        skills: document.getElementById('prof-skills').value.trim(),
+        compMult: Number(document.getElementById('prof-competition-level').value || 1),
+        docs,
+      };
+      localStorage.setItem('sscasn_profile_v1', JSON.stringify(state.profile));
+      if (hasActiveProfile() && state.sort === 'kebutuhan_desc') {
+        state.sort = 'match_desc';
+        document.getElementById('sort-select').value = 'match_desc';
+      }
+      state.page = 1;
+      syncProfileUI();
+      closeProfileModal();
+      applyFilterAndRender();
+      if (state.selectedId && state.byId[state.selectedId]) selectItem(state.byId[state.selectedId], false);
+    });
+
+    document.getElementById('btn-reset-profile').addEventListener('click', () => {
+      state.profile = { ...defaultProfile, docs: { ...defaultProfile.docs } };
+      state.jurusanMode = 'all';
+      localStorage.removeItem('sscasn_profile_v1');
+      syncProfileUI();
+      closeProfileModal();
+      applyFilterAndRender();
+    });
+
+    document.getElementById('jurusan-mode-select').addEventListener('change', (e) => {
+      state.jurusanMode = e.target.value;
+      state.page = 1;
+      applyFilterAndRender();
+    });
+
+    // Bookmarks
+    function updateBookmarkCount() { document.getElementById('bookmark-count').textContent = Object.keys(state.bookmarks).length; }
     function toggleBookmark(item) {
       if (state.bookmarks[item.id]) delete state.bookmarks[item.id];
       else state.bookmarks[item.id] = { id: item.id, nama_jabatan: item.nama_jabatan, instansi: item.instansi, lokasi_formasi: item.lokasi_formasi, jumlah: item.jumlah, penghasilan_max: item.penghasilan_max };
       localStorage.setItem('sscasn_bookmarks_v1', JSON.stringify(state.bookmarks));
       updateBookmarkCount();
-      applyFilterAndRender();
+      const start = (state.page - 1) * state.page_size;
+      renderList(state.filtered.slice(start, start + state.page_size));
       if (state.selectedId === item.id) selectItem(item, false);
     }
-
-    window.toggleBookmarkById = (id) => {
-      const item = state.byId[id];
-      if (item) toggleBookmark(item);
-    };
-
+    window.toggleBookmarkById = (id) => { const item = state.byId[id]; if (item) toggleBookmark(item); };
     function renderBookmarksModal() {
       const list = Object.values(state.bookmarks);
       const body = document.getElementById('bookmarks-body');
-      if (!list.length) {
-        body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Belum ada formasi favorit. Klik ikon bintang (☆) pada kartu formasi untuk menyimpannya.</div>';
-        return;
-      }
+      if (!list.length) { body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Belum ada formasi favorit.</div>'; return; }
       body.innerHTML = list.map((item) => `
         <div class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
           <div>
@@ -739,42 +1348,37 @@
         </div>
       `).join('');
     }
-
     window.removeBookmark = (id) => {
       delete state.bookmarks[id];
       localStorage.setItem('sscasn_bookmarks_v1', JSON.stringify(state.bookmarks));
       updateBookmarkCount();
       renderBookmarksModal();
-      applyFilterAndRender();
+      const start = (state.page - 1) * state.page_size;
+      renderList(state.filtered.slice(start, start + state.page_size));
     };
 
     function downloadCsv(rows, filename) {
       const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const headers = ['Nama Event','Instansi','Jenis Pengadaan','Jenis Formasi','Nama Jabatan','Kode Jabatan','Kualifikasi Pendidikan','Lokasi Formasi','Kebutuhan','Usia Min','Usia Max','Gaji Min','Gaji Max','Jumlah Syarat','Tag Syarat Khusus','Persyaratan Administrasi'];
+      const headers = ['Nama Event','Instansi','Jenis Pengadaan','Jenis Formasi','Nama Jabatan','Kode Jabatan','Kualifikasi Pendidikan','Lokasi Formasi','Kebutuhan','Usia Min','Usia Max','Gaji Min','Gaji Max','Skor Kecocokan','Estimasi Peluang %','Jumlah Syarat','Tag Syarat Khusus','Persyaratan Administrasi'];
       const lines = [headers.map(csvCell).join(',')];
       rows.forEach((r) => {
+        const ev = r._eval || evaluateItem(r);
         const reqs = getReqs(r).map((p) => `${p.m ? '[Wajib]' : '[Opsional]'} ${p.n}`).join(' | ');
         lines.push([
           r.nama_event, r.instansi, r.jenis_pengadaan, r.jenis_formasi, r.nama_jabatan, r.jabatan_kode,
           r.pendidikan, r.lokasi_formasi, r.jumlah, r.usia_min ?? '', r.usia_max ?? '', r.penghasilan_min ?? '', r.penghasilan_max ?? '',
-          r.syarat_total, (r.syarat_tags || []).join('; '), reqs
+          ev.active ? `${ev.matchScore}%` : '-', `${ev.chancePct.toFixed(1)}%`, r.syarat_total, (r.syarat_tags || []).join('; '), reqs
         ].map(csvCell).join(','));
       });
       const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
+      a.href = url; a.download = filename; a.click();
       URL.revokeObjectURL(url);
     }
 
     let debounceTimer = null;
-    function scheduleFilter() {
-      clearTimeout(debounceTimer);
-      state.page = 1;
-      debounceTimer = setTimeout(applyFilterAndRender, 180);
-    }
+    function scheduleFilter() { clearTimeout(debounceTimer); state.page = 1; debounceTimer = setTimeout(applyFilterAndRender, 180); }
 
     ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => {
       document.getElementById(id).addEventListener('input', scheduleFilter);
@@ -786,12 +1390,7 @@
     const searchInput = document.getElementById('search-global');
     const clearSearchBtn = document.getElementById('btn-clear-search');
     searchInput.addEventListener('input', () => clearSearchBtn.classList.toggle('hidden', !searchInput.value));
-    clearSearchBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      clearSearchBtn.classList.add('hidden');
-      state.page = 1;
-      applyFilterAndRender();
-    });
+    clearSearchBtn.addEventListener('click', () => { searchInput.value = ''; clearSearchBtn.classList.add('hidden'); state.page = 1; applyFilterAndRender(); });
 
     document.getElementById('sort-select').addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; applyFilterAndRender(); });
     document.getElementById('btn-prev-page').addEventListener('click', () => { if (state.page > 1) { state.page--; applyFilterAndRender(); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
@@ -803,12 +1402,8 @@
       document.getElementById('filter-disabilitas').value = 'all';
       document.getElementById('filter-str').value = 'all';
       clearSearchBtn.classList.add('hidden');
-      state.reqStates = {};
-      state.event_id = '';
-      state.page = 1;
-      renderEventTabsActive();
-      renderReqFilters();
-      applyFilterAndRender();
+      state.reqStates = {}; state.event_id = ''; state.jurusanMode = 'all'; state.page = 1;
+      syncProfileUI(); renderEventTabsActive(); renderReqFilters(); applyFilterAndRender();
     });
 
     document.getElementById('btn-toggle-analytics').addEventListener('click', () => {
@@ -820,35 +1415,40 @@
 
     document.getElementById('btn-export-csv').addEventListener('click', () => downloadCsv(state.filtered, 'sscasn_filtered.csv'));
     document.getElementById('btn-close-mobile-modal').addEventListener('click', () => {
-      const m = document.getElementById('mobile-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      const m = document.getElementById('mobile-modal'); m.classList.add('hidden'); m.classList.remove('flex');
     });
-
     document.getElementById('btn-open-bookmarks').addEventListener('click', () => {
       renderBookmarksModal();
-      const m = document.getElementById('bookmarks-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
+      const m = document.getElementById('bookmarks-modal'); m.classList.remove('hidden'); m.classList.add('flex');
     });
     document.getElementById('btn-close-bookmarks').addEventListener('click', () => {
-      const m = document.getElementById('bookmarks-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
+      const m = document.getElementById('bookmarks-modal'); m.classList.add('hidden'); m.classList.remove('flex');
     });
     document.getElementById('btn-clear-bookmarks').addEventListener('click', () => {
-      state.bookmarks = {};
-      localStorage.setItem('sscasn_bookmarks_v1', '{}');
-      updateBookmarkCount();
-      renderBookmarksModal();
-      applyFilterAndRender();
+      state.bookmarks = {}; localStorage.setItem('sscasn_bookmarks_v1', '{}');
+      updateBookmarkCount(); renderBookmarksModal(); applyFilterAndRender();
     });
     document.getElementById('btn-export-bookmarks').addEventListener('click', () => {
       const rows = Object.keys(state.bookmarks).map((id) => state.byId[id]).filter(Boolean);
       if (rows.length) downloadCsv(rows, 'sscasn_favorit.csv');
     });
 
+    document.getElementById('btn-open-compare').addEventListener('click', () => {
+      renderCompareModal();
+      const m = document.getElementById('compare-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    });
+    document.getElementById('btn-close-compare').addEventListener('click', () => {
+      const m = document.getElementById('compare-modal'); m.classList.add('hidden'); m.classList.remove('flex');
+    });
+    document.getElementById('btn-clear-compare').addEventListener('click', () => {
+      state.compareIds = []; localStorage.setItem('sscasn_compare_v1', '[]');
+      updateCompareBar();
+      const start = (state.page - 1) * state.page_size;
+      renderList(state.filtered.slice(start, start + state.page_size));
+    });
+
     updateBookmarkCount();
+    updateCompareBar();
     initData();
   </script>
 </body>
