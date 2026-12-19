@@ -442,6 +442,7 @@
       allItems: [],
       byId: {},
       filtered: [],
+      idfMap: {},
       event_id: '',
       jurusanMode: 'all',
       page: 1,
@@ -523,60 +524,78 @@
       const missingDocs = neededDocs.filter((d) => !p.docs[d]);
       const readyRatio = neededDocs.length ? (neededDocs.length - missingDocs.length) / neededDocs.length : 1;
 
-      // 4. Skor Kecocokan (0-100)
+      // 4. Skor Kecocokan (0-100) dengan BM25-IDF untuk Skill
+      let ptsEdu = 0, ptsUsia = 0, ptsDoc = 0, ptsLocSkill = 0;
       let matchScore = 0;
       if (active) {
-        // Pendidikan (45)
-        if (!p.jurusan && !p.jenjang) matchScore += 30;
-        else if (eduMatch === 'exact') matchScore += 45;
-        else if (eduMatch === 'synonym' || eduMatch === 'open') matchScore += 34;
+        if (!p.jurusan && !p.jenjang) ptsEdu = 30;
+        else if (eduMatch === 'exact') ptsEdu = 45;
+        else if (eduMatch === 'synonym' || eduMatch === 'open') ptsEdu = 34;
 
-        // Usia (20)
-        if (!usiaNum) matchScore += 15;
-        else if (usiaOk) matchScore += 20;
+        if (!usiaNum) ptsUsia = 15;
+        else if (usiaOk) ptsUsia = 20;
 
-        // Dokumen (20)
-        matchScore += Math.round(readyRatio * 20);
+        ptsDoc = Math.round(readyRatio * 20);
 
-        // Lokasi & Skill (15)
-        let bonus = 0;
         if (p.lokasi && p.lokasi.trim()) {
           const loks = p.lokasi.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-          if (loks.some((l) => item._lokLow.includes(l))) bonus += 7;
+          if (loks.some((l) => item._lokLow.includes(l))) ptsLocSkill += 7;
         } else {
-          bonus += 4;
+          ptsLocSkill += 4;
         }
         if (p.skills && p.skills.trim()) {
-          const skills = p.skills.toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
-          const hitCount = skills.filter((sk) => item._search.includes(sk)).length;
-          if (skills.length) bonus += Math.min(8, Math.round((hitCount / skills.length) * 8));
+          const skills = p.skills.toLowerCase().split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+          let idfTotal = 0, idfHit = 0;
+          skills.forEach((sk) => {
+            const tokens = sk.split(/\s+/).filter(Boolean);
+            const w = tokens.reduce((acc, tk) => acc + (state.idfMap[tk] || 2.5), 0) / Math.max(1, tokens.length);
+            idfTotal += w;
+            if (item._search.includes(sk)) idfHit += w;
+          });
+          if (idfTotal > 0) ptsLocSkill += Math.min(8, Math.round((idfHit / idfTotal) * 8));
         } else {
-          bonus += 4;
+          ptsLocSkill += 4;
         }
-        matchScore += bonus;
+        matchScore = ptsEdu + ptsUsia + ptsDoc + ptsLocSkill;
       } else {
         matchScore = 50;
       }
       matchScore = Math.max(0, Math.min(100, matchScore));
 
-      // 5. Estimasi Persaingan & Peluang Lolos (Simulasi Berbasis Struktur Data)
+      // 5. Model Elastisitas Log-Linear & Funnel Seleksi CASN 2026 (SKD 3x Kuota -> Final)
       const degCount = item.degreeCount || 1;
-      let estApplicantsPerSeat = 45;
-      // Semakin banyak jurusan yang boleh daftar, pesaing makin padat
-      estApplicantsPerSeat += Math.min(180, degCount * 11);
-      // Formasi khusus lebih sepi dibanding UMUM
-      if (item.jenis_formasi && item.jenis_formasi !== 'UMUM') estApplicantsPerSeat *= 0.35;
-      // Syarat khusus menyaring pelamar
-      if (item._tagsSet.has('TOEFL/Bahasa Asing')) estApplicantsPerSeat *= 0.55;
-      if (item._tagsSet.has('Sertifikat Keahlian') || item.is_butuh_str) estApplicantsPerSeat *= 0.6;
-      if (item._tagsSet.has('Belum Menikah')) estApplicantsPerSeat *= 0.7;
-      // Gaji tinggi menarik lebih banyak peminat
-      if ((item.penghasilan_max || 0) >= 10000000) estApplicantsPerSeat *= 1.35;
-      // Kuota besar sedikit mengencerkan rasio
       const kuota = Math.max(1, item.jumlah || 1);
+
+      // Elastisitas jumlah jurusan diterima (logaritmik)
+      let basePerSeat = 32 + Math.round(Math.log2(1 + degCount) * 34);
+
+      // Selektivitas jenis formasi
+      if (item.jenis_formasi && item.jenis_formasi !== 'UMUM') {
+        if (item.jenis_formasi.includes('DISABILITAS')) basePerSeat *= 0.22;
+        else if (item.jenis_formasi.includes('PAPUA')) basePerSeat *= 0.20;
+        else basePerSeat *= 0.30; // Lulusan Terbaik / Cum Laude, dll.
+      }
+
+      // Penyaring syarat administrasi khusus
+      if (item._tagsSet.has('TOEFL/Bahasa Asing')) basePerSeat *= 0.52;
+      if (item._tagsSet.has('Sertifikat Keahlian')) basePerSeat *= 0.58;
+      if (item.is_butuh_str) basePerSeat *= 0.55;
+      if (item._tagsSet.has('Belum Menikah')) basePerSeat *= 0.68;
+      if (item._tagsSet.has('Surat Sehat/Fisik')) basePerSeat *= 0.88;
+
+      // Daya tarik gaji (elastisitas positif di atas 6 juta)
+      const gMax = item.penghasilan_max || item.penghasilan_min || 0;
+      if (gMax > 6000000) {
+        basePerSeat *= 1 + Math.min(0.65, ((gMax - 6000000) / 5000000) * 0.18);
+      }
+
       const mult = Number(p.compMult || 1);
-      const estTotalCompetitors = Math.max(kuota, Math.round(kuota * estApplicantsPerSeat * mult * (1 / Math.pow(kuota, 0.15))));
-      const rawChancePct = Math.min(99, Math.max(0.2, (kuota / estTotalCompetitors) * 100));
+      // Sub-linear scaling terhadap kuota (kuota^0.82)
+      const estTotalCompetitors = Math.max(kuota, Math.round(Math.pow(kuota, 0.82) * basePerSeat * mult));
+      const rawChancePct = Math.min(99, Math.max(0.15, (kuota / estTotalCompetitors) * 100));
+      const skbChancePct = Math.min(99, Math.max(0.5, ((kuota * 3) / estTotalCompetitors) * 100));
+      const chanceLow = Math.max(0.1, rawChancePct * 0.65);
+      const chanceHigh = Math.min(99, rawChancePct * 1.45);
 
       let compLabel = 'Sedang', compCls = 'bg-amber-100 text-amber-800';
       const ratio = estTotalCompetitors / kuota;
@@ -584,12 +603,12 @@
       else if (ratio >= 130) { compLabel = 'Sangat Ketat'; compCls = 'bg-rose-100 text-rose-800'; }
       else if (ratio >= 80) { compLabel = 'Ketat'; compCls = 'bg-orange-100 text-orange-800'; }
 
-      // Peluang gabungan (untuk sorting/rekomendasi)
       const combinedScore = Math.round((matchScore * 0.65) + (Math.min(100, rawChancePct * 8) * 0.35));
 
       return {
         active,
         matchScore,
+        breakdown: { ptsEdu, ptsUsia, ptsDoc, ptsLocSkill },
         eduMatch,
         eduReason,
         usiaOk,
@@ -598,21 +617,42 @@
         estTotalCompetitors,
         ratio: Math.round(ratio),
         chancePct: rawChancePct,
+        skbChancePct,
+        chanceLow,
+        chanceHigh,
         compLabel,
         compCls,
         combinedScore,
       };
     }
 
+    async function fetchWithCache(url) {
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open('sscasn-2026-v2');
+          const cached = await cache.match(url);
+          if (cached) return await cached.json();
+          const netRes = await fetch(url);
+          if (netRes.ok) {
+            cache.put(url, netRes.clone());
+            return await netRes.json();
+          }
+        } catch (_) {}
+      }
+      const res = await fetch(url);
+      return await res.json();
+    }
+
     async function initData() {
-      const res = await fetch('./data/sscasn_compact.json');
-      const data = await res.json();
+      const t0 = performance.now();
+      const data = await fetchWithCache('./data/sscasn_compact.json');
       state.events = data.events || [];
       state.events.forEach((ev) => { state.eventMap[ev.id] = ev.nama; });
       state.reqs = data.reqs || [];
       state.reqRules = data.req_rules || [];
 
       const instCounts = {}, pengCounts = {}, formCounts = {}, tagCounts = {};
+      const dfCounts = {};
       state.reqRules.forEach((t) => { tagCounts[t] = 0; });
 
       let totalKeb = 0;
@@ -625,6 +665,11 @@
 
         const pendStr = raw.d || '';
         const degreeCount = pendStr ? pendStr.split('|').length : 1;
+        const searchStr = `${raw.j} ${raw.i} ${raw.l} ${pendStr} ${raw.k} ${raw.desc || ''}`.toLowerCase();
+
+        // Hitung Document Frequency untuk bobot IDF (BM25)
+        const uniqTokens = new Set(searchStr.split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
+        uniqTokens.forEach((tk) => { dfCounts[tk] = (dfCounts[tk] || 0) + 1; });
 
         const item = {
           id: raw.id,
@@ -650,7 +695,7 @@
           syarat_total: (raw.r || []).length,
           syarat_tags: raw.t || [],
           _tagsSet: new Set(raw.t || []),
-          _search: `${raw.j} ${raw.i} ${raw.l} ${pendStr} ${raw.k} ${raw.desc || ''}`.toLowerCase(),
+          _search: searchStr,
           _pendLow: pendStr.toLowerCase(),
           _lokLow: (raw.l || '').toLowerCase(),
         };
@@ -658,8 +703,14 @@
         return item;
       });
 
+      const N = Math.max(1, state.allItems.length);
+      Object.entries(dfCounts).forEach(([tk, df]) => {
+        state.idfMap[tk] = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+      });
+      const loadMs = Math.round(performance.now() - t0);
+
       document.getElementById('header-subtitle').textContent =
-        `${fmtNum(state.allItems.length)} formasi • ${fmtNum(totalKeb)} total kebutuhan`;
+        `${fmtNum(state.allItems.length)} formasi • ${fmtNum(totalKeb)} total kebutuhan • ${loadMs} ms`;
 
       const tabsEl = document.getElementById('event-tabs');
       const tabs = [{ id: '', nama: 'Semua Seleksi', count: state.allItems.length }, ...state.events];
@@ -1041,16 +1092,23 @@
 
             <div class="grid grid-cols-2 gap-2.5">
               <div class="rounded-xl bg-white p-2.5 border border-indigo-100">
-                <div class="text-[10px] font-semibold uppercase text-slate-400">Kecocokan Profil</div>
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Kecocokan Profil (BM25)</div>
                 <div class="mt-0.5 text-lg font-extrabold ${ev.matchScore >= 80 ? 'text-emerald-600' : 'text-blue-600'}">
                   ${ev.active ? `${ev.matchScore}%` : 'Profil Kosong'}
                 </div>
                 <div class="text-[10px] text-slate-500">${ev.eduReason || 'Isi jurusan & usia Anda'}</div>
+                ${ev.active ? `<div class="mt-1.5 grid grid-cols-2 gap-x-2 text-[10px] text-slate-500">
+                  <span>Pend: <b>${ev.breakdown.ptsEdu}/45</b></span>
+                  <span>Usia: <b>${ev.breakdown.ptsUsia}/20</b></span>
+                  <span>Syarat: <b>${ev.breakdown.ptsDoc}/20</b></span>
+                  <span>Skill/Lok: <b>${ev.breakdown.ptsLocSkill}/15</b></span>
+                </div>` : ''}
               </div>
               <div class="rounded-xl bg-white p-2.5 border border-indigo-100">
-                <div class="text-[10px] font-semibold uppercase text-slate-400">Simulasi Peluang Kuota</div>
-                <div id="sim-chance-text" class="mt-0.5 text-lg font-extrabold text-indigo-700">${simChance.toFixed(1)}%</div>
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Funnel Peluang 2026</div>
+                <div id="sim-chance-text" class="mt-0.5 text-lg font-extrabold text-indigo-700">${simChance.toFixed(1)}% <span class="text-[10px] font-semibold text-slate-400">(${ev.chanceLow.toFixed(1)}–${ev.chanceHigh.toFixed(1)}%)</span></div>
                 <div id="sim-ratio-text" class="text-[10px] text-slate-500">Rasio 1 : ${fmtNum(simRatio)} (${fmtNum(simVal)} pesaing)</div>
+                <div class="mt-1 text-[10px] font-semibold text-blue-700">Lolos SKD (3× kuota): ~${Math.min(99, (kuota * 3 / Math.max(1, simVal)) * 100).toFixed(1)}%</div>
               </div>
             </div>
 
