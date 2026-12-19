@@ -414,17 +414,23 @@
   </div>
 
   <!-- Bookmarks Modal -->
-  <div id="bookmarks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="flex max-h-[85vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-xl">
-      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-        <h3 class="text-sm font-bold text-slate-900">Formasi Favorit Tersimpan</h3>
-        <div class="flex items-center gap-2">
+  <div id="bookmarks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-4">
+    <div class="flex max-h-[90vh] w-full max-w-6xl flex-col rounded-2xl bg-white shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+        <div class="flex items-center gap-3">
+          <h3 class="text-sm font-bold text-slate-900">Formasi Favorit Tersimpan</h3>
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+            <button id="tab-fav-list" class="rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-sm">Daftar</button>
+            <button id="tab-fav-compare" class="rounded-md px-2.5 py-1 font-semibold text-slate-600 hover:text-slate-900">Compare Teknis</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
           <button id="btn-export-bookmarks" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700">Export Favorit (CSV)</button>
           <button id="btn-clear-bookmarks" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50">Hapus Semua</button>
           <button id="btn-close-bookmarks" class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200">Tutup</button>
         </div>
       </div>
-      <div id="bookmarks-body" class="flex-1 space-y-2 overflow-y-auto p-5 thin-scroll"></div>
+      <div id="bookmarks-body" class="flex-1 overflow-auto p-5 thin-scroll"></div>
     </div>
   </div>
 
@@ -1572,7 +1578,8 @@
       applyFilterAndRender();
     });
 
-    // Bookmarks
+    // Bookmarks & Technical Compare
+    let favModalView = 'list'; // 'list' | 'compare'
     function updateBookmarkCount() { document.getElementById('bookmark-count').textContent = Object.keys(state.bookmarks).length; }
     function toggleBookmark(item) {
       if (state.bookmarks[item.id]) delete state.bookmarks[item.id];
@@ -1584,21 +1591,153 @@
       if (state.selectedId === item.id) selectItem(item, false);
     }
     window.toggleBookmarkById = (id) => { const item = state.byId[id]; if (item) toggleBookmark(item); };
-    function renderBookmarksModal() {
-      const list = Object.values(state.bookmarks);
-      const body = document.getElementById('bookmarks-body');
-      if (!list.length) { body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Belum ada formasi favorit.</div>'; return; }
-      body.innerHTML = list.map((item) => `
-        <div class="flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
-          <div>
-            <div class="font-bold text-slate-900">${esc(item.nama_jabatan)}</div>
-            <div class="font-semibold text-indigo-700">${esc(item.instansi)}</div>
-            <div class="text-slate-500 mt-0.5">${esc(item.lokasi_formasi)} • ${fmtNum(item.jumlah)} kebutuhan • ${fmtRp(item.penghasilan_max)}</div>
-          </div>
-          <button onclick="removeBookmark('${esc(item.id)}')" class="shrink-0 rounded-lg border border-rose-200 px-2.5 py-1 font-semibold text-rose-600 hover:bg-rose-50">Hapus</button>
-        </div>
-      `).join('');
+
+    function computePersonalWin(item, ev) {
+      if (ev.active && (!ev.usiaOk || (state.profile.jurusan && ev.eduMatch === 'none'))) {
+        return { eligible: false, personalPct: 0, skbPersonalPct: 0, decisionScore: 0 };
+      }
+      const mult = ev.active ? (0.55 + 0.65 * (ev.matchScore / 100)) : 1;
+      const personalPct = Math.min(99, ev.chancePct * mult);
+      const skbPersonalPct = Math.min(99, ev.skbChancePct * mult);
+      const decisionScore = Math.round((ev.matchScore * 0.55) + (Math.min(100, personalPct * 7) * 0.30) + (Math.min(100, ((item.penghasilan_max || 0) / 15000000) * 100) * 0.15));
+      return { eligible: true, personalPct, skbPersonalPct, decisionScore };
     }
+
+    function setFavTab(mode) {
+      favModalView = mode;
+      const btnList = document.getElementById('tab-fav-list');
+      const btnCmp = document.getElementById('tab-fav-compare');
+      if (mode === 'list') {
+        btnList.className = 'rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-sm';
+        btnCmp.className = 'rounded-md px-2.5 py-1 font-semibold text-slate-600 hover:text-slate-900';
+      } else {
+        btnCmp.className = 'rounded-md bg-white px-2.5 py-1 font-bold text-slate-900 shadow-sm';
+        btnList.className = 'rounded-md px-2.5 py-1 font-semibold text-slate-600 hover:text-slate-900';
+      }
+      renderBookmarksModal();
+    }
+
+    function renderBookmarksModal() {
+      const savedIds = Object.keys(state.bookmarks);
+      const body = document.getElementById('bookmarks-body');
+      if (!savedIds.length) {
+        body.innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Belum ada formasi favorit. Klik ikon bintang (☆) pada kartu formasi untuk menyimpannya.</div>';
+        return;
+      }
+
+      const fullItems = savedIds.map((id) => state.byId[id]).filter(Boolean);
+      const analyzed = fullItems.map((item) => {
+        const ev = evaluateItem(item);
+        const tests = item._tests || analyzeTestStages(item);
+        const win = computePersonalWin(item, ev);
+        return { item, ev, tests, win };
+      }).sort((a, b) => (b.win.decisionScore - a.win.decisionScore) || (b.win.personalPct - a.win.personalPct));
+
+      if (favModalView === 'list') {
+        body.innerHTML = `
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs">
+            <span class="text-indigo-900 font-medium">${analyzed.length} formasi tersimpan. Klik <b>Compare Teknis</b> untuk melihat matriks perbandingan lengkap &amp; persentase lolos sesuai profil Anda.</span>
+            <button onclick="setFavTab('compare')" class="rounded-lg bg-indigo-600 px-3 py-1.5 font-bold text-white hover:bg-indigo-700">Buka Compare Teknis &rarr;</button>
+          </div>
+          <div class="space-y-2">
+            ${analyzed.map(({ item, ev, tests, win }, idx) => `
+              <div class="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                    ${idx === 0 ? '<span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800">#1 Rekomendasi</span>' : `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">#${idx + 1}</span>`}
+                    ${ev.active ? `<span class="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-800">Cocok ${ev.matchScore}%</span>` : ''}
+                    <span class="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">Peluang Profil: ${win.eligible ? win.personalPct.toFixed(1) + '%' : 'Tidak Memenuhi'}</span>
+                    <span class="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold text-violet-800">${tests.totalTests} Tahap Tes</span>
+                  </div>
+                  <div class="font-bold text-slate-900">${esc(item.nama_jabatan)}</div>
+                  <div class="font-semibold text-indigo-700">${esc(item.instansi)}</div>
+                  <div class="text-slate-500 mt-0.5">${esc(item.lokasi_formasi)} (${esc(item.daerah)} • ${esc(item.wilayah)}) • ${fmtNum(item.jumlah)} kebutuhan • ${fmtRp(item.penghasilan_max)}</div>
+                </div>
+                <div class="flex shrink-0 items-center gap-1.5">
+                  <button onclick="selectFromFav('${esc(item.id)}')" class="rounded-lg border border-blue-200 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-50">Detail</button>
+                  <button onclick="removeBookmark('${esc(item.id)}')" class="rounded-lg border border-rose-200 px-2.5 py-1 font-semibold text-rose-600 hover:bg-rose-50">Hapus</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // Mode: Compare Teknis
+      const profNotice = hasActiveProfile()
+        ? `<span class="text-emerald-700 font-semibold">✓ Dihitung sesuai profil Anda (${esc(state.profile.jurusan || 'Semua jurusan')}${state.profile.usia ? ', ' + state.profile.usia + ' thn' : ''})</span>`
+        : `<span class="text-amber-700 font-semibold">⚠ Profil belum diisi — menampilkan estimasi umum. <button onclick="closeBookmarksAndOpenProfile()" class="underline font-bold">Isi Profil Sekarang</button></span>`;
+
+      const rows = [
+        ['Peringkat Keputusan', (x, idx) => idx === 0
+          ? `<span class="inline-block rounded-md bg-emerald-100 px-2 py-0.5 font-extrabold text-emerald-800">🏆 Pilihan #1 (Skor ${x.win.decisionScore})</span>`
+          : `<span class="inline-block rounded-md bg-slate-100 px-2 py-0.5 font-bold text-slate-700">#${idx + 1} (Skor ${x.win.decisionScore})</span>`],
+        ['Instansi', (x) => `<span class="font-semibold text-indigo-700">${esc(x.item.instansi)}</span>`],
+        ['Lokasi / Unit', (x) => `<div class="text-[11px] leading-snug">${esc(x.item.lokasi_formasi || '-')}</div>`],
+        ['Daerah & Wilayah', (x) => `<b>${esc(x.item.daerah)}</b><br><span class="text-blue-700 font-semibold">${esc(x.item.wilayah)}</span>`],
+        ['Kode & Pengadaan', (x) => `<span class="font-mono">${esc(x.item.jabatan_kode || '-')}</span><br>${esc(x.item.jenis_pengadaan)} • ${esc(x.item.jenis_formasi)}`],
+        ['Kuota Kebutuhan', (x) => `<strong class="text-emerald-700 text-sm">${fmtNum(x.item.jumlah)} kursi</strong>`],
+        ['Estimasi Gaji', (x) => `${fmtRp(x.item.penghasilan_min)} – <br><strong>${fmtRp(x.item.penghasilan_max)}</strong>`],
+        ['Kecocokan Profil (BM25)', (x) => x.ev.active
+          ? `<strong class="text-sm ${x.ev.matchScore >= 80 ? 'text-emerald-600' : 'text-blue-600'}">${x.ev.matchScore}%</strong><div class="text-[10px] text-slate-500 mt-0.5">Pend ${x.ev.breakdown.ptsEdu}/45 • Usia ${x.ev.breakdown.ptsUsia}/20<br>Syarat ${x.ev.breakdown.ptsDoc}/20 • Skill ${x.ev.breakdown.ptsLocSkill}/15</div>`
+          : '<span class="text-slate-400">Profil kosong</span>'],
+        ['Status Jurusan & Usia', (x) => {
+          const eduTxt = x.ev.eduReason || `${x.item.degreeCount} jurusan diterima`;
+          const usiaTxt = x.ev.usiaOk ? `✓ Usia OK (${x.item.usia_min || '?'}–${x.item.usia_max || '?'} thn)` : `✗ Di luar batas (${x.item.usia_min || '?'}–${x.item.usia_max || '?'} thn)`;
+          return `<div class="text-[11px]">${esc(eduTxt)}</div><div class="mt-0.5 font-semibold ${x.ev.usiaOk ? 'text-emerald-700' : 'text-rose-600'}">${usiaTxt}</div><div class="text-[10px] text-slate-400">Total ${x.item.degreeCount} jurusan bisa daftar</div>`;
+        }],
+        ['Estimasi Pesaing & Rasio', (x) => `<strong>~${fmtNum(x.ev.estTotalCompetitors)}</strong> pelamar<br>Rasio <b>1 : ${fmtNum(x.ev.ratio)}</b> <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${x.ev.compCls}">${x.ev.compLabel}</span>`],
+        ['Peluang Lolos SKD (3×)', (x) => x.win.eligible
+          ? `<strong class="text-blue-700">~${x.win.skbPersonalPct.toFixed(1)}%</strong> <span class="text-[10px] text-slate-400">(umum ${x.ev.skbChancePct.toFixed(1)}%)</span>`
+          : '<span class="font-bold text-rose-600">0% (Tidak Memenuhi)</span>'],
+        ['Presentase Lolos Final (Profil)', (x) => x.win.eligible
+          ? `<strong class="text-sm text-indigo-700">${x.win.personalPct.toFixed(1)}%</strong> <span class="text-[10px] text-slate-400">(umum ${x.ev.chancePct.toFixed(1)}%)</span>`
+          : '<span class="font-bold text-rose-600">0% (Tidak Memenuhi)</span>'],
+        ['Tahapan & Tes Tambahan', (x) => `<b>${x.tests.totalTests} Tahap</b> (${x.tests.hasExtra ? 'CAT + Non-CAT' : 'Murni CAT BKN'})` + (x.tests.extraTests.length ? `<div class="mt-1 text-[10px] text-violet-800">${x.tests.extraTests.map((t) => '• ' + esc(t)).join('<br>')}</div>` : '')],
+        ['Kesiapan Syarat Khusus', (x) => x.ev.neededDocs.length
+          ? (x.ev.missingDocs.length ? `<span class="font-semibold text-rose-600">Kurang: ${esc(x.ev.missingDocs.join(', '))}</span>` : '<span class="font-semibold text-emerald-700">✓ Semua syarat siap</span>')
+          : '<span class="text-slate-500">Tidak ada syarat khusus</span>'],
+        ['Aksi', (x) => `<div class="flex gap-1.5"><button onclick="selectFromFav('${esc(x.item.id)}')" class="rounded border border-blue-200 px-2 py-1 font-semibold text-blue-700 hover:bg-blue-50">Detail</button><button onclick="removeBookmark('${esc(x.item.id)}')" class="rounded border border-rose-200 px-2 py-1 font-semibold text-rose-600 hover:bg-rose-50">Hapus</button></div>`],
+      ];
+
+      body.innerHTML = `
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs">
+          ${profNotice}
+          <span class="text-[11px] text-slate-500">Diurutkan otomatis dari skor keputusan tertinggi</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full min-w-[720px] border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-100">
+                <th class="sticky left-0 z-10 bg-slate-100 p-2.5 text-left font-bold text-slate-700 w-44 border-r border-slate-200">Parameter Teknis</th>
+                ${analyzed.map((x) => `<th class="p-2.5 text-left font-bold text-slate-900 min-w-[210px] align-top">${esc(x.item.nama_jabatan)}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(([label, fn]) => `
+                <tr class="border-b border-slate-100 hover:bg-slate-50/60">
+                  <td class="sticky left-0 z-10 bg-white p-2.5 font-semibold text-slate-600 align-top border-r border-slate-200">${label}</td>
+                  ${analyzed.map((x, idx) => `<td class="p-2.5 align-top">${fn(x, idx)}</td>`).join('')}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    window.setFavTab = setFavTab;
+    window.selectFromFav = (id) => {
+      const m = document.getElementById('bookmarks-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      window.selectById(id);
+    };
+    window.closeBookmarksAndOpenProfile = () => {
+      const m = document.getElementById('bookmarks-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      window.openProfileModal();
+    };
     window.removeBookmark = (id) => {
       delete state.bookmarks[id];
       localStorage.setItem('sscasn_bookmarks_v1', JSON.stringify(state.bookmarks));
@@ -1668,8 +1807,10 @@
     document.getElementById('btn-close-mobile-modal').addEventListener('click', () => {
       const m = document.getElementById('mobile-modal'); m.classList.add('hidden'); m.classList.remove('flex');
     });
+    document.getElementById('tab-fav-list').addEventListener('click', () => setFavTab('list'));
+    document.getElementById('tab-fav-compare').addEventListener('click', () => setFavTab('compare'));
     document.getElementById('btn-open-bookmarks').addEventListener('click', () => {
-      renderBookmarksModal();
+      setFavTab(Object.keys(state.bookmarks).length >= 2 ? 'compare' : 'list');
       const m = document.getElementById('bookmarks-modal'); m.classList.remove('hidden'); m.classList.add('flex');
     });
     document.getElementById('btn-close-bookmarks').addEventListener('click', () => {
