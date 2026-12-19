@@ -195,10 +195,10 @@
             <label class="mb-1 block font-semibold text-slate-700">Tingkat Persaingan (Estimasi)</label>
             <select id="filter-persaingan" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
               <option value="">Semua Tingkat Persaingan</option>
-              <option value="Relatif Longgar">Relatif Longgar (&le; 1:35)</option>
-              <option value="Sedang">Sedang (1:36 – 1:79)</option>
-              <option value="Ketat">Ketat (1:80 – 1:129)</option>
-              <option value="Sangat Ketat">Sangat Ketat (&ge; 1:130)</option>
+              <option value="Relatif Longgar">Relatif Longgar (&le; 1:25)</option>
+              <option value="Sedang">Sedang (1:26 – 1:55)</option>
+              <option value="Ketat">Ketat (1:56 – 1:95)</option>
+              <option value="Sangat Ketat">Sangat Ketat (&gt; 1:95)</option>
             </select>
           </div>
 
@@ -633,6 +633,15 @@
       };
     }
 
+    // Model Probabilitas Bradley-Terry / Logistic Odds-Ratio (terjamin dalam [0, 1])
+    function logisticOddsProb(k, n, deltaTheta) {
+      if (n <= 0 || k <= 0) return 0;
+      if (k >= n) return 1;
+      const odds0 = k / (n - k);
+      const oddsU = odds0 * Math.exp(deltaTheta);
+      return oddsU / (1 + oddsU);
+    }
+
     function evaluateItem(item) {
       const p = state.profile;
       const active = hasActiveProfile();
@@ -718,51 +727,68 @@
       }
       matchScore = Math.max(0, Math.min(100, matchScore));
 
-      // 5. Model Elastisitas Log-Linear & Funnel Seleksi CASN 2026 (SKD 3x Kuota -> Final)
+      // 5. Model Elastisitas Log-Linear Terkalibrasi BKN (2024-2026) & Bradley-Terry 2-Tahap
       const degCount = item.degreeCount || 1;
       const kuota = Math.max(1, item.jumlah || 1);
+      const testsInfo = item._tests || analyzeTestStages(item);
 
-      // Elastisitas jumlah jurusan diterima (logaritmik)
-      let basePerSeat = 32 + Math.round(Math.log2(1 + degCount) * 34);
+      // Kalibrasi rasio makro BKN (~17.6:1 rata-rata nasional, naik logaritmik untuk multi-jurusan)
+      let baseRatio = 10 + 18 * Math.log2(1 + degCount);
 
       // Selektivitas jenis formasi
       if (item.jenis_formasi && item.jenis_formasi !== 'UMUM') {
-        if (item.jenis_formasi.includes('DISABILITAS')) basePerSeat *= 0.22;
-        else if (item.jenis_formasi.includes('PAPUA')) basePerSeat *= 0.20;
-        else basePerSeat *= 0.30; // Lulusan Terbaik / Cum Laude, dll.
+        if (item.jenis_formasi.includes('DISABILITAS')) baseRatio *= 0.22;
+        else if (item.jenis_formasi.includes('PAPUA')) baseRatio *= 0.20;
+        else baseRatio *= 0.28; // Lulusan Terbaik / Cum Laude, dll.
       }
 
       // Penyaring syarat administrasi khusus
-      if (item._tagsSet.has('TOEFL/Bahasa Asing')) basePerSeat *= 0.52;
-      if (item._tagsSet.has('Sertifikat Keahlian')) basePerSeat *= 0.58;
-      if (item.is_butuh_str) basePerSeat *= 0.55;
-      if (item._tagsSet.has('Belum Menikah')) basePerSeat *= 0.68;
-      if (item._tagsSet.has('Surat Sehat/Fisik')) basePerSeat *= 0.88;
+      if (item._tagsSet.has('TOEFL/Bahasa Asing')) baseRatio *= 0.52;
+      if (item._tagsSet.has('Sertifikat Keahlian')) baseRatio *= 0.58;
+      if (item.is_butuh_str) baseRatio *= 0.55;
+      if (item._tagsSet.has('Belum Menikah')) baseRatio *= 0.68;
+      if (item._tagsSet.has('Surat Sehat/Fisik')) baseRatio *= 0.88;
 
       // Daya tarik gaji (elastisitas positif di atas 6 juta)
       const gMax = item.penghasilan_max || item.penghasilan_min || 0;
       if (gMax > 6000000) {
-        basePerSeat *= 1 + Math.min(0.65, ((gMax - 6000000) / 5000000) * 0.18);
+        baseRatio *= 1 + Math.min(0.65, ((gMax - 6000000) / 5000000) * 0.18);
       }
 
       const mult = Number(p.compMult || 1);
-      // Sub-linear scaling terhadap kuota (kuota^0.82)
-      const estTotalCompetitors = Math.max(kuota, Math.round(Math.pow(kuota, 0.82) * basePerSeat * mult));
-      const rawChancePct = Math.min(99, Math.max(0.15, (kuota / estTotalCompetitors) * 100));
-      const skbChancePct = Math.min(99, Math.max(0.5, ((kuota * 3) / estTotalCompetitors) * 100));
-      const chanceLow = Math.max(0.1, rawChancePct * 0.65);
-      const chanceHigh = Math.min(99, rawChancePct * 1.45);
+      const estSubmitted = Math.max(kuota, Math.round(Math.pow(kuota, 0.86) * baseRatio * mult));
+      // Tingkat Memenuhi Syarat (MS) Administrasi BKN 2024 ≈ 82.65% (~0.83)
+      const estTotalCompetitors = Math.max(kuota, Math.round(estSubmitted * 0.83));
+
+      const eligible = !active || (usiaOk && (!p.jurusan || eduMatch !== 'none'));
+      const deltaTheta = active
+        ? Math.max(-1.2, Math.min(1.1, 1.6 * ((matchScore - 55) / 45) - 0.12 * (testsInfo.extraCount || 0)))
+        : 0;
+
+      const rawChancePct = logisticOddsProb(kuota, estTotalCompetitors, 0) * 100;
+      const skbChancePct = logisticOddsProb(Math.min(estTotalCompetitors, kuota * 3), estTotalCompetitors, 0) * 100;
+
+      const personalPct = eligible ? logisticOddsProb(kuota, estTotalCompetitors, deltaTheta) * 100 : 0;
+      const skbPersonalPct = eligible ? logisticOddsProb(Math.min(estTotalCompetitors, kuota * 3), estTotalCompetitors, deltaTheta) * 100 : 0;
+
+      // Interval kepercayaan Log-Normal 80% [0.65*N, 1.55*N]
+      const nLow = Math.max(kuota, Math.round(estTotalCompetitors * 0.65));
+      const nHigh = Math.max(kuota, Math.round(estTotalCompetitors * 1.55));
+      const chanceLow = eligible ? logisticOddsProb(kuota, nHigh, active ? deltaTheta : 0) * 100 : 0;
+      const chanceHigh = eligible ? logisticOddsProb(kuota, nLow, active ? deltaTheta : 0) * 100 : 0;
 
       let compLabel = 'Sedang', compCls = 'bg-amber-100 text-amber-800';
       const ratio = estTotalCompetitors / kuota;
-      if (ratio <= 35) { compLabel = 'Relatif Longgar'; compCls = 'bg-emerald-100 text-emerald-800'; }
-      else if (ratio >= 130) { compLabel = 'Sangat Ketat'; compCls = 'bg-rose-100 text-rose-800'; }
-      else if (ratio >= 80) { compLabel = 'Ketat'; compCls = 'bg-orange-100 text-orange-800'; }
+      if (ratio <= 25) { compLabel = 'Relatif Longgar'; compCls = 'bg-emerald-100 text-emerald-800'; }
+      else if (ratio > 95) { compLabel = 'Sangat Ketat'; compCls = 'bg-rose-100 text-rose-800'; }
+      else if (ratio > 55) { compLabel = 'Ketat'; compCls = 'bg-orange-100 text-orange-800'; }
 
-      const combinedScore = Math.round((matchScore * 0.65) + (Math.min(100, rawChancePct * 8) * 0.35));
+      const combinedScore = Math.round((matchScore * 0.60) + (Math.min(100, (active ? personalPct : rawChancePct) * 7) * 0.40));
 
       return {
         active,
+        eligible,
+        deltaTheta,
         matchScore,
         breakdown: { ptsEdu, ptsUsia, ptsDoc, ptsLocSkill },
         eduMatch,
@@ -770,10 +796,13 @@
         usiaOk,
         missingDocs,
         neededDocs,
+        estSubmitted,
         estTotalCompetitors,
         ratio: Math.round(ratio),
         chancePct: rawChancePct,
         skbChancePct,
+        personalPct,
+        skbPersonalPct,
         chanceLow,
         chanceHigh,
         compLabel,
@@ -1226,10 +1255,11 @@
       const isFav = Boolean(state.bookmarks[item.id]);
       const reqs = getReqs(item);
 
-      // Simulasi pesaing (bisa diubah slider)
+      // Simulasi pesaing (bisa diubah slider) dengan Bradley-Terry
       const simVal = state.simCompetitorsOverride[item.id] || ev.estTotalCompetitors;
       const kuota = Math.max(1, item.jumlah || 1);
-      const simChance = Math.min(100, (kuota / Math.max(1, simVal)) * 100);
+      const simChance = ev.eligible ? logisticOddsProb(kuota, simVal, ev.active ? ev.deltaTheta : 0) * 100 : 0;
+      const simSkbChance = ev.eligible ? logisticOddsProb(Math.min(simVal, kuota * 3), simVal, ev.active ? ev.deltaTheta : 0) * 100 : 0;
       const simRatio = Math.max(1, Math.round(simVal / kuota));
 
       // Poin pertimbangan Pro/Kontra
@@ -1281,10 +1311,10 @@
                 </div>` : ''}
               </div>
               <div class="rounded-xl bg-white p-2.5 border border-indigo-100">
-                <div class="text-[10px] font-semibold uppercase text-slate-400">Funnel Peluang 2026</div>
+                <div class="text-[10px] font-semibold uppercase text-slate-400">Funnel Bradley-Terry 2026</div>
                 <div id="sim-chance-text" class="mt-0.5 text-lg font-extrabold text-indigo-700">${simChance.toFixed(1)}% <span class="text-[10px] font-semibold text-slate-400">(${ev.chanceLow.toFixed(1)}–${ev.chanceHigh.toFixed(1)}%)</span></div>
-                <div id="sim-ratio-text" class="text-[10px] text-slate-500">Rasio 1 : ${fmtNum(simRatio)} (${fmtNum(simVal)} pesaing)</div>
-                <div class="mt-1 text-[10px] font-semibold text-blue-700">Lolos SKD (3× kuota): ~${Math.min(99, (kuota * 3 / Math.max(1, simVal)) * 100).toFixed(1)}%</div>
+                <div id="sim-ratio-text" class="text-[10px] text-slate-500">Rasio MS 1 : ${fmtNum(simRatio)} (${fmtNum(simVal)} lolos adm)</div>
+                <div id="sim-skb-text" class="mt-1 text-[10px] font-semibold text-blue-700">Lolos SKD (3× kuota): ~${simSkbChance.toFixed(1)}%</div>
               </div>
             </div>
 
@@ -1406,14 +1436,21 @@
     window.updateCompetitorSim = (id, kuota, rawVal) => {
       const val = Math.max(kuota, parseInt(rawVal, 10) || kuota);
       state.simCompetitorsOverride[id] = val;
-      const pct = Math.min(100, (kuota / val) * 100);
+      const item = state.byId[id];
+      const ev = item ? (item._eval || evaluateItem(item)) : null;
+      const dt = (ev && ev.active) ? ev.deltaTheta : 0;
+      const elig = ev ? ev.eligible : true;
+      const pct = elig ? logisticOddsProb(kuota, val, dt) * 100 : 0;
+      const skbPct = elig ? logisticOddsProb(Math.min(val, kuota * 3), val, dt) * 100 : 0;
       const ratio = Math.max(1, Math.round(val / kuota));
       const cEl = document.getElementById('sim-chance-text');
       const rEl = document.getElementById('sim-ratio-text');
       const sEl = document.getElementById('sim-slider-val');
+      const skbEl = document.getElementById('sim-skb-text');
       if (cEl) cEl.textContent = `${pct.toFixed(1)}%`;
-      if (rEl) rEl.textContent = `Rasio 1 : ${fmtNum(ratio)} (${fmtNum(val)} pesaing)`;
+      if (rEl) rEl.textContent = `Rasio MS 1 : ${fmtNum(ratio)} (${fmtNum(val)} lolos adm)`;
       if (sEl) sEl.textContent = fmtNum(val);
+      if (skbEl) skbEl.textContent = `Lolos SKD (3× kuota): ~${skbPct.toFixed(1)}%`;
     };
 
     window.selectById = (id) => {
@@ -1593,13 +1630,20 @@
     window.toggleBookmarkById = (id) => { const item = state.byId[id]; if (item) toggleBookmark(item); };
 
     function computePersonalWin(item, ev) {
-      if (ev.active && (!ev.usiaOk || (state.profile.jurusan && ev.eduMatch === 'none'))) {
+      if (!ev.eligible) {
         return { eligible: false, personalPct: 0, skbPersonalPct: 0, decisionScore: 0 };
       }
-      const mult = ev.active ? (0.55 + 0.65 * (ev.matchScore / 100)) : 1;
-      const personalPct = Math.min(99, ev.chancePct * mult);
-      const skbPersonalPct = Math.min(99, ev.skbChancePct * mult);
-      const decisionScore = Math.round((ev.matchScore * 0.55) + (Math.min(100, personalPct * 7) * 0.30) + (Math.min(100, ((item.penghasilan_max || 0) / 15000000) * 100) * 0.15));
+      const personalPct = ev.active ? ev.personalPct : ev.chancePct;
+      const skbPersonalPct = ev.active ? ev.skbPersonalPct : ev.skbChancePct;
+      const tests = item._tests || analyzeTestStages(item);
+      const salaryNorm = Math.min(100, ((item.penghasilan_max || item.penghasilan_min || 0) / 15000000) * 100);
+      const testEase = 100 / (1 + 0.25 * (tests.extraCount || 0));
+      const decisionScore = Math.round(
+        (Math.min(100, personalPct * 7) * 0.45) +
+        (ev.matchScore * 0.30) +
+        (salaryNorm * 0.15) +
+        (testEase * 0.10)
+      );
       return { eligible: true, personalPct, skbPersonalPct, decisionScore };
     }
 
