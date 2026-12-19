@@ -182,6 +182,17 @@
             </div>
           </div>
 
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Tingkat Persaingan (Estimasi)</label>
+            <select id="filter-persaingan" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+              <option value="">Semua Tingkat Persaingan</option>
+              <option value="Relatif Longgar">Relatif Longgar (&le; 1:35)</option>
+              <option value="Sedang">Sedang (1:36 – 1:79)</option>
+              <option value="Ketat">Ketat (1:80 – 1:129)</option>
+              <option value="Sangat Ketat">Sangat Ketat (&ge; 1:130)</option>
+            </select>
+          </div>
+
           <!-- Persyaratan Administrasi 3-state filter -->
           <div class="border-t border-slate-200 pt-3">
             <div class="mb-1.5 flex items-center justify-between">
@@ -239,6 +250,8 @@
           <span class="font-semibold text-slate-500">Urutkan:</span>
           <select id="sort-select" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-medium text-slate-700 focus:border-blue-500 focus:outline-none">
             <option value="kebutuhan_desc">Kebutuhan Terbanyak</option>
+            <option value="comp_asc">Persaingan: Rendah &rarr; Tinggi</option>
+            <option value="comp_desc">Persaingan: Tinggi &rarr; Rendah</option>
             <option value="match_desc">Kecocokan Profil Tertinggi</option>
             <option value="chance_desc">Estimasi Peluang Lolos Tertinggi</option>
             <option value="gaji_desc">Gaji Tertinggi</option>
@@ -883,6 +896,7 @@
       const gajiMin = gajiRaw ? parseInt(gajiRaw, 10) : null;
       const disabilitas = document.getElementById('filter-disabilitas').value;
       const butuhStr = document.getElementById('filter-str').value;
+      const persainganVal = document.getElementById('filter-persaingan').value;
 
       const incTags = [], excTags = [];
       for (const [tag, mode] of Object.entries(state.reqStates)) {
@@ -928,6 +942,8 @@
         const evalRes = evaluateItem(r);
         r._eval = evalRes;
 
+        if (persainganVal && evalRes.compLabel !== persainganVal) continue;
+
         if (state.jurusanMode === 'eligible' && hasActiveProfile()) {
           if (evalRes.eduMatch === 'none' || !evalRes.usiaOk) continue;
         } else if (state.jurusanMode === 'alternative' && hasActiveProfile()) {
@@ -939,6 +955,8 @@
 
       const sort = state.sort;
       matched.sort((a, b) => {
+        if (sort === 'comp_asc') return (a._eval.ratio - b._eval.ratio) || (b.jumlah - a.jumlah);
+        if (sort === 'comp_desc') return (b._eval.ratio - a._eval.ratio) || (a.jumlah - b.jumlah);
         if (sort === 'match_desc') return (b._eval.matchScore - a._eval.matchScore) || (b.jumlah - a.jumlah);
         if (sort === 'chance_desc') return (b._eval.chancePct - a._eval.chancePct) || (b._eval.matchScore - a._eval.matchScore);
         if (sort === 'kebutuhan_desc') return (b.jumlah - a.jumlah) || a.nama_jabatan.localeCompare(b.nama_jabatan);
@@ -1515,7 +1533,7 @@
     ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => {
       document.getElementById(id).addEventListener('input', scheduleFilter);
     });
-    ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-disabilitas', 'filter-str'].forEach((id) => {
+    ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-disabilitas', 'filter-str', 'filter-persaingan'].forEach((id) => {
       document.getElementById(id).addEventListener('change', () => { state.page = 1; applyFilterAndRender(); });
     });
 
@@ -1530,7 +1548,7 @@
 
     document.getElementById('btn-reset-filters').addEventListener('click', () => {
       ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => { document.getElementById(id).value = ''; });
-      ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji'].forEach((id) => { document.getElementById(id).value = ''; });
+      ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-persaingan'].forEach((id) => { document.getElementById(id).value = ''; });
       document.getElementById('filter-disabilitas').value = 'all';
       document.getElementById('filter-str').value = 'all';
       clearSearchBtn.classList.add('hidden');
