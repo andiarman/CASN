@@ -248,17 +248,19 @@
 
       <!-- OpenStreetMap Panel (collapsible) -->
       <section id="map-panel" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Peta Sebaran Titik Formasi (OpenStreetMap)</h3>
             <p id="map-summary" class="text-[11px] text-slate-500">Klik titik di peta untuk melihat detail kuota, gaji, atau memfilter daerah tersebut.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
-            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> &ge;500 kursi</span>
-            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span> 50–499 kursi</span>
-            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> &lt;50 kursi</span>
-            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-violet-600"></span> Pusat/Nasional</span>
-          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+          <span class="font-bold text-slate-800">Keterangan Warna:</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-emerald-500 border border-white shadow-sm"></span> <b>Hijau</b>: Daerah kuota besar (&ge;500 kursi)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-blue-500 border border-white shadow-sm"></span> <b>Biru</b>: Daerah kuota sedang (50–499 kursi)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-amber-500 border border-white shadow-sm"></span> <b>Kuning</b>: Daerah kuota kecil (&lt;50 kursi)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-violet-600 border border-white shadow-sm"></span> <b>Ungu</b>: Pusat / Nasional (Unit Utama)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="h-3 w-3 rounded-full bg-slate-400/35 border border-slate-400/60"></span> <b>Transparan / Pudar</b>: Di luar Filter atau tidak cocok Profil &amp; Analisis Anda</span>
         </div>
         <div id="osm-map" class="h-80 sm:h-96 w-full rounded-xl border border-slate-200 z-10"></div>
       </section>
@@ -586,9 +588,15 @@
       }
 
       osmLayerGroup.clearLayers();
-      const clusters = {};
+      const profActive = hasActiveProfile();
+      const filteredSet = new Set();
       for (let i = 0; i < state.filtered.length; i++) {
-        const r = state.filtered[i];
+        filteredSet.add(state.filtered[i].id);
+      }
+
+      const clusters = {};
+      for (let i = 0; i < state.allItems.length; i++) {
+        const r = state.allItems[i];
         const pt = resolveMapPoint(r);
         const key = `${pt.lat.toFixed(3)},${pt.lng.toFixed(3)}`;
         if (!clusters[key]) {
@@ -599,44 +607,73 @@
             daerah: r.daerah,
             wilayah: r.wilayah,
             isPusat: pt.isPusat,
-            count: 0,
-            seats: 0,
+            totalCount: 0,
+            totalSeats: 0,
+            matchCount: 0,
+            matchSeats: 0,
+            bestMatch: 0,
             gajiSum: 0,
             gajiCnt: 0,
             topSample: [],
           };
         }
         const c = clusters[key];
-        c.count += 1;
-        c.seats += r.jumlah || 0;
-        if (r.penghasilan_max) { c.gajiSum += r.penghasilan_max; c.gajiCnt += 1; }
-        if (c.topSample.length < 3) c.topSample.push(`${r.nama_jabatan} (${r.instansi})`);
+        c.totalCount += 1;
+        c.totalSeats += r.jumlah || 0;
+
+        const inFilter = filteredSet.has(r.id);
+        const ev = r._eval || (profActive ? evaluateItem(r) : null);
+        const profileOk = !profActive || (ev && ev.eligible && (ev.eduMatch !== 'none' || !state.profile.jurusan));
+
+        if (inFilter && profileOk) {
+          c.matchCount += 1;
+          c.matchSeats += r.jumlah || 0;
+          if (ev && ev.matchScore > c.bestMatch) c.bestMatch = ev.matchScore;
+          if (r.penghasilan_max) { c.gajiSum += r.penghasilan_max; c.gajiCnt += 1; }
+          if (c.topSample.length < 3) c.topSample.push(`${r.nama_jabatan} (${r.instansi})`);
+        }
       }
 
       const points = Object.values(clusters);
+      // Gambar titik transparan dulu, lalu titik yang cocok di atasnya agar tidak tertutup
+      points.sort((a, b) => (a.matchCount > 0 ? 1 : 0) - (b.matchCount > 0 ? 1 : 0));
+
+      let activePointCount = 0;
       points.forEach((c) => {
-        const color = c.isPusat ? '#7c3aed' : (c.seats >= 500 ? '#10b981' : (c.seats >= 50 ? '#3b82f6' : '#f59e0b'));
-        const radius = Math.min(24, Math.max(6, 5 + Math.log2(1 + c.seats) * 2.1));
+        const isMatched = c.matchCount > 0;
+        if (isMatched) activePointCount++;
+
+        const seatsForVisual = isMatched ? c.matchSeats : c.totalSeats;
+        const baseColor = c.isPusat ? '#7c3aed' : (seatsForVisual >= 500 ? '#10b981' : (seatsForVisual >= 50 ? '#3b82f6' : '#f59e0b'));
+        const radius = isMatched
+          ? Math.min(24, Math.max(6, 5 + Math.log2(1 + seatsForVisual) * 2.1))
+          : Math.min(12, Math.max(4, 3 + Math.log2(1 + seatsForVisual) * 1.1));
+
         const avgGaji = c.gajiCnt ? fmtRp(Math.round(c.gajiSum / c.gajiCnt)) : '-';
         const filterKw = c.isPusat ? '' : c.label.split('/')[0].trim();
 
         const marker = L.circleMarker([c.lat, c.lng], {
           radius,
-          color: '#ffffff',
-          weight: 1.5,
-          fillColor: color,
-          fillOpacity: 0.85,
+          color: isMatched ? '#ffffff' : '#94a3b8',
+          weight: isMatched ? 1.5 : 1,
+          opacity: isMatched ? 1 : 0.28,
+          fillColor: isMatched ? baseColor : '#cbd5e1',
+          fillOpacity: isMatched ? 0.88 : 0.16,
         });
 
+        const statusHtml = isMatched
+          ? `<div style="color:#059669;font-weight:700;">✓ ${fmtNum(c.matchCount)} formasi cocok (${fmtNum(c.matchSeats)} kursi)</div>` +
+            (profActive ? `<div style="color:#4f46e5;font-weight:700;">Kecocokan terbaik: ${c.bestMatch}%</div>` : '')
+          : `<div style="color:#e11d48;font-weight:700;">✗ 0 formasi cocok filter/profil Anda</div>` +
+            `<div style="color:#64748b;font-size:11px;">(Terdapat ${fmtNum(c.totalCount)} formasi umum di titik ini)</div>`;
+
         marker.bindPopup(`
-          <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;">
+          <div style="min-width:220px;font-family:Inter,sans-serif;font-size:12px;">
             <div style="font-weight:800;color:#0f172a;">${esc(c.label)}</div>
             <div style="color:#475569;font-size:11px;margin-bottom:6px;">${esc(c.daerah)} • ${esc(c.wilayah)}</div>
-            <div><b>${fmtNum(c.count)}</b> formasi • <b style="color:#059669;">${fmtNum(c.seats)}</b> kursi</div>
-            <div>Rata-rata gaji maks: <b>${esc(avgGaji)}</b></div>
-            <div style="margin-top:6px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:4px;">
-              ${c.topSample.map((s) => `• ${esc(s)}`).join('<br>')}
-            </div>
+            ${statusHtml}
+            ${isMatched ? `<div>Rata-rata gaji maks: <b>${esc(avgGaji)}</b></div>` : ''}
+            ${c.topSample.length ? `<div style="margin-top:6px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:4px;">${c.topSample.map((s) => `• ${esc(s)}`).join('<br>')}</div>` : ''}
             ${filterKw ? `<button onclick="filterByMapLocation('${esc(filterKw)}')" style="margin-top:8px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;font-size:11px;">Filter Lokasi Ini</button>` : ''}
           </div>
         `);
@@ -644,7 +681,7 @@
       });
 
       document.getElementById('map-summary').textContent =
-        `Menampilkan ${fmtNum(points.length)} titik lokasi dari ${fmtNum(state.filtered.length)} formasi terfilter. Klik titik untuk detail.`;
+        `Menampilkan ${fmtNum(activePointCount)} titik lokasi cocok (dari ${fmtNum(points.length)} total titik lokasi). Titik di luar filter/profil dibuat transparan.`;
       setTimeout(() => osmMap.invalidateSize(), 60);
     }
 
