@@ -126,8 +126,23 @@
           </div>
 
           <div>
-            <label class="mb-1 block font-semibold text-slate-700">Lokasi Formasi</label>
-            <input id="filter-lokasi" type="text" placeholder="Contoh: Jakarta, Jawa Barat, Temanggung" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
+            <label class="mb-1 block font-semibold text-slate-700">Wilayah / Pulau</label>
+            <select id="filter-wilayah" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs focus:border-blue-500 focus:outline-none">
+              <option value="">Semua Wilayah</option>
+              <option value="Jabodetabek">Jabodetabek</option>
+              <option value="Jawa">Jawa</option>
+              <option value="Sumatera">Sumatera</option>
+              <option value="Kalimantan">Kalimantan</option>
+              <option value="Sulawesi">Sulawesi</option>
+              <option value="Bali & Nusa Tenggara">Bali &amp; Nusa Tenggara</option>
+              <option value="Maluku & Papua">Maluku &amp; Papua</option>
+              <option value="Pusat / Nasional">Pusat / Nasional</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block font-semibold text-slate-700">Lokasi / Daerah (bisa banyak, pisah koma)</label>
+            <input id="filter-lokasi" type="text" placeholder="Contoh: Jakarta, Bandung, Jawa Tengah, Temanggung" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs focus:border-blue-500 focus:outline-none" />
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -390,6 +405,55 @@
   </div>
 
   <script>
+    const REGION_MAP = [
+      { wilayah: 'Jabodetabek', daerah: 'DKI Jakarta', keys: ['jakarta', 'dki jakarta'] },
+      { wilayah: 'Jabodetabek', daerah: 'Bogor / Depok / Bekasi', keys: ['bogor', 'depok', 'bekasi'] },
+      { wilayah: 'Jabodetabek', daerah: 'Tangerang', keys: ['tangerang', 'tangsel', 'tangerang selatan'] },
+      { wilayah: 'Jawa', daerah: 'Banten', keys: ['banten', 'serang', 'cilegon', 'lebak', 'pandeglang'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Barat', keys: ['jawa barat', 'bandung', 'cimahi', 'garut', 'tasikmalaya', 'ciamis', 'cirebon', 'indramayu', 'majalengka', 'kuningan', 'sumedang', 'subang', 'purwakarta', 'karawang', 'sukabumi', 'cianjur', 'banjar', 'pangandaran'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Tengah', keys: ['jawa tengah', 'semarang', 'surakarta', 'solo', 'magelang', 'temanggung', 'wonosobo', 'purworejo', 'kebumen', 'banyumas', 'purwokerto', 'cilacap', 'brebes', 'tegal', 'pemalang', 'pekalongan', 'batang', 'kendal', 'demak', 'kudus', 'jepara', 'pati', 'rembang', 'blora', 'grobogan', 'sragen', 'karanganyar', 'wonogiri', 'sukoharjo', 'klaten', 'boyolali', 'salatiga', 'banjarnegara', 'purbalingga'] },
+      { wilayah: 'Jawa', daerah: 'DI Yogyakarta', keys: ['yogyakarta', 'jogja', 'sleman', 'bantul', 'kulon progo', 'gunungkidul', 'gunung kidul'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Timur', keys: ['jawa timur', 'surabaya', 'malang', 'sidoarjo', 'gresik', 'mojokerto', 'jombang', 'kediri', 'blitar', 'tulungagung', 'trenggalek', 'nganjuk', 'madiun', 'magetan', 'ngawi', 'ponorogo', 'pacitan', 'bojonegoro', 'tuban', 'lamongan', 'pasuruan', 'probolinggo', 'lumajang', 'jember', 'bondowoso', 'situbondo', 'banyuwangi', 'bangkalan', 'sampang', 'pamekasan', 'sumenep', 'batu'] },
+      { wilayah: 'Sumatera', daerah: 'Aceh', keys: ['aceh', 'banda aceh', 'lhokseumawe', 'langsa', 'sabang', 'pidie', 'bireuen'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Utara', keys: ['sumatera utara', 'medan', 'deli serdang', 'binjai', 'pematangsiantar', 'tebing tinggi', 'tanjungbalai', 'sibolga', 'padangsidimpuan', 'nias', 'karo', 'langkat', 'asahan', 'labuhanbatu', 'simalungun', 'tapanuli'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Barat', keys: ['sumatera barat', 'padang', 'bukittinggi', 'payakumbuh', 'pariaman', 'solok', 'sawahlunto', 'agam', 'limapuluh kota', 'tanah datar', 'pesisir selatan'] },
+      { wilayah: 'Sumatera', daerah: 'Riau & Kep. Riau', keys: ['riau', 'pekanbaru', 'dumai', 'batam', 'tanjungpinang', 'tanjung pinang', 'bintan', 'karimun', 'natuna', 'bengkalis', 'siak', 'kampar', 'indragiri', 'rokan'] },
+      { wilayah: 'Sumatera', daerah: 'Jambi', keys: ['jambi', 'sungai penuh', 'muaro jambi', 'batanghari', 'bungo', 'tebo', 'merangin', 'kerinci', 'sarolangun'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Selatan', keys: ['sumatera selatan', 'palembang', 'lubuklinggau', 'prabumulih', 'pagar alam', 'banyuasin', 'ogan', 'muara enim', 'lahat', 'musi'] },
+      { wilayah: 'Sumatera', daerah: 'Bangka Belitung', keys: ['bangka', 'belitung', 'pangkalpinang', 'pangkal pinang'] },
+      { wilayah: 'Sumatera', daerah: 'Bengkulu', keys: ['bengkulu', 'rejang lebong', 'kepahiang', 'seluma', 'mukomuko'] },
+      { wilayah: 'Sumatera', daerah: 'Lampung', keys: ['lampung', 'bandar lampung', 'metro', 'pesawaran', 'pringsewu', 'tanggamus', 'mesuji', 'tulang bawang', 'way kanan'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Barat', keys: ['kalimantan barat', 'pontianak', 'singkawang', 'sintang', 'ketapang', 'sambas', 'kapuas hulu', 'kubu raya', 'mempawah'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Tengah', keys: ['kalimantan tengah', 'palangka raya', 'palangkaraya', 'kotawaringin', 'kapuas', 'barito', 'katingan'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Selatan', keys: ['kalimantan selatan', 'banjarmasin', 'banjarbaru', 'martapura', 'tabalong', 'tanah laut', 'tanah bumbu', 'kotabaru', 'hulu sungai'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Timur & Utara', keys: ['kalimantan timur', 'kalimantan utara', 'samarinda', 'balikpapan', 'bontang', 'tarakan', 'kutai', 'berau', 'paser', 'penajam', 'nunukan', 'bulungan', 'malinau'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Utara & Gorontalo', keys: ['sulawesi utara', 'manado', 'bitung', 'tomohon', 'kotamobagu', 'minahasa', 'gorontalo', 'bolaang'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tengah', keys: ['sulawesi tengah', 'palu', 'poso', 'donggala', 'sigi', 'banggai', 'morowali', 'tolitoli'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Selatan & Barat', keys: ['sulawesi selatan', 'sulawesi barat', 'makassar', 'parepare', 'palopo', 'gowa', 'maros', 'bone', 'bulukumba', 'sinjai', 'pinrang', 'mamuju', 'majene', 'polewali'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tenggara', keys: ['sulawesi tenggara', 'kendari', 'baubau', 'konawe', 'kolaka', 'muna', 'buton', 'wakatobi'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Bali', keys: ['bali', 'denpasar', 'badung', 'gianyar', 'tabanan', 'buleleng', 'jembrana', 'karangasem', 'klungkung', 'bangli'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Barat', keys: ['nusa tenggara barat', 'ntb', 'mataram', 'bima', 'lombok', 'sumbawa', 'dompu'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Timur', keys: ['nusa tenggara timur', 'ntt', 'kupang', 'flores', 'manggarai', 'ende', 'maumere', 'sikka', 'sumba', 'alor', 'belu', 'timor'] },
+      { wilayah: 'Maluku & Papua', daerah: 'Maluku & Maluku Utara', keys: ['maluku', 'ambon', 'ternate', 'tidore', 'tual', 'halmahera', 'seram', 'buru'] },
+      { wilayah: 'Maluku & Papua', daerah: 'Papua', keys: ['papua', 'jayapura', 'sorong', 'manokwari', 'merauke', 'timika', 'mimika', 'nabire', 'biak', 'wamena', 'fakfak', 'kaimana', 'wasur', 'lorentz'] },
+    ];
+
+    function detectDaerahWilayah(lokasi, instansi) {
+      const hay = `${lokasi || ''} ${instansi || ''}`.toLowerCase();
+      for (let i = 0; i < REGION_MAP.length; i++) {
+        const entry = REGION_MAP[i];
+        for (let k = 0; k < entry.keys.length; k++) {
+          if (hay.includes(entry.keys[k])) {
+            return { daerah: entry.daerah, wilayah: entry.wilayah };
+          }
+        }
+      }
+      if (/pusat|unit utama|setjen|sekretariat jenderal|kementerian luar negeri|kementerian|badan|lembaga/i.test(lokasi || instansi || '')) {
+        return { daerah: 'Pusat / Unit Utama', wilayah: 'Pusat / Nasional' };
+      }
+      return { daerah: 'Nasional / Regional', wilayah: 'Pusat / Nasional' };
+    }
+
     // Rumpun Jurusan / Sinonim untuk menemukan formasi alternatif lintas nama jabatan
     const JURUSAN_CLUSTERS = [
       ['teknik informatika', 'informatika', 'ilmu komputer', 'sistem informasi', 'teknologi informasi', 'rekayasa perangkat lunak', 'teknik komputer', 'komputer', 'sains data', 'manajemen informatika', 'sistem komputer'],
@@ -665,7 +729,8 @@
 
         const pendStr = raw.d || '';
         const degreeCount = pendStr ? pendStr.split('|').length : 1;
-        const searchStr = `${raw.j} ${raw.i} ${raw.l} ${pendStr} ${raw.k} ${raw.desc || ''}`.toLowerCase();
+        const { daerah, wilayah } = detectDaerahWilayah(raw.l, raw.i);
+        const searchStr = `${raw.j} ${raw.i} ${raw.l} ${daerah} ${wilayah} ${pendStr} ${raw.k} ${raw.desc || ''}`.toLowerCase();
 
         // Hitung Document Frequency untuk bobot IDF (BM25)
         const uniqTokens = new Set(searchStr.split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
@@ -683,6 +748,8 @@
           pendidikan: pendStr,
           degreeCount,
           lokasi_formasi: raw.l,
+          daerah,
+          wilayah,
           jumlah: raw.n,
           usia_min: raw.u0,
           usia_max: raw.u1,
@@ -697,7 +764,7 @@
           _tagsSet: new Set(raw.t || []),
           _search: searchStr,
           _pendLow: pendStr.toLowerCase(),
-          _lokLow: (raw.l || '').toLowerCase(),
+          _lokLow: `${raw.l || ''} ${daerah} ${wilayah}`.toLowerCase(),
         };
         if (item.id) state.byId[item.id] = item;
         return item;
@@ -808,7 +875,8 @@
       const pengadaan = document.getElementById('filter-pengadaan').value;
       const formasi = document.getElementById('filter-formasi').value;
       const pendTerms = document.getElementById('filter-pendidikan').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const lokTerms = document.getElementById('filter-lokasi').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const wilayahVal = document.getElementById('filter-wilayah').value;
+      const lokGroups = document.getElementById('filter-lokasi').value.trim().toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
       const umurRaw = document.getElementById('filter-umur').value.trim();
       const umur = umurRaw ? parseInt(umurRaw, 10) : null;
       const gajiRaw = document.getElementById('filter-gaji').value;
@@ -847,10 +915,13 @@
         if (!ok) continue;
         for (let t = 0; t < excTags.length; t++) if (r._tagsSet.has(excTags[t])) { ok = false; break; }
         if (!ok) continue;
+        if (wilayahVal && r.wilayah !== wilayahVal) continue;
         for (let t = 0; t < pendTerms.length; t++) if (!r._pendLow.includes(pendTerms[t])) { ok = false; break; }
         if (!ok) continue;
-        for (let t = 0; t < lokTerms.length; t++) if (!r._lokLow.includes(lokTerms[t])) { ok = false; break; }
-        if (!ok) continue;
+        if (lokGroups.length) {
+          const anyLokMatch = lokGroups.some((grp) => grp.split(/\s+/).every((t) => r._lokLow.includes(t)));
+          if (!anyLokMatch) continue;
+        }
         for (let t = 0; t < qTerms.length; t++) if (!r._search.includes(qTerms[t])) { ok = false; break; }
         if (!ok) continue;
 
@@ -962,9 +1033,10 @@
 
             <div class="mt-2.5 grid grid-cols-1 gap-1 text-xs text-slate-600 sm:grid-cols-2">
               <div class="truncate"><span class="font-semibold text-slate-500">Lokasi:</span> ${esc(item.lokasi_formasi || '-')}</div>
+              <div class="truncate"><span class="font-semibold text-slate-500">Daerah / Wilayah:</span> <span class="font-semibold text-slate-800">${esc(item.daerah)}</span> • <span class="text-blue-700 font-semibold">${esc(item.wilayah)}</span></div>
               <div class="truncate"><span class="font-semibold text-slate-500">Usia:</span> ${esc(usiaStr)}</div>
+              <div class="truncate"><span class="font-semibold text-slate-500">Gaji:</span> <span class="font-semibold text-emerald-700">${esc(gajiStr)}</span></div>
               <div class="truncate sm:col-span-2"><span class="font-semibold text-slate-500">Pendidikan:</span> ${esc(item.pendidikan || '-')}</div>
-              <div class="truncate sm:col-span-2"><span class="font-semibold text-slate-500">Gaji:</span> <span class="font-semibold text-emerald-700">${esc(gajiStr)}</span></div>
             </div>
 
             <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -1136,6 +1208,8 @@
             <div><span class="block text-slate-400">Rentang Usia</span><span class="font-bold text-slate-900">${item.usia_min || '?'} – ${item.usia_max || '?'} tahun</span></div>
             <div><span class="block text-slate-400">Estimasi Gaji</span><span class="font-bold text-emerald-700">${esc(gajiStr)}</span></div>
             <div class="col-span-2"><span class="block text-slate-400">Lokasi Penempatan</span><span class="font-semibold text-slate-800">${esc(item.lokasi_formasi || '-')}</span></div>
+            <div><span class="block text-slate-400">Daerah / Provinsi</span><span class="font-bold text-slate-900">${esc(item.daerah)}</span></div>
+            <div><span class="block text-slate-400">Wilayah / Pulau</span><span class="font-bold text-blue-700">${esc(item.wilayah)}</span></div>
             <div class="col-span-2"><span class="block text-slate-400">Kualifikasi Pendidikan (${item.degreeCount} jurusan)</span><span class="font-semibold text-slate-800">${esc(item.pendidikan || '-')}</span></div>
             ${item.jabatan_kode ? `<div class="col-span-2"><span class="block text-slate-400">Kode Jabatan</span><span class="font-mono text-slate-700">${esc(item.jabatan_kode)}</span></div>` : ''}
           </div>
@@ -1417,14 +1491,14 @@
 
     function downloadCsv(rows, filename) {
       const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const headers = ['Nama Event','Instansi','Jenis Pengadaan','Jenis Formasi','Nama Jabatan','Kode Jabatan','Kualifikasi Pendidikan','Lokasi Formasi','Kebutuhan','Usia Min','Usia Max','Gaji Min','Gaji Max','Skor Kecocokan','Estimasi Peluang %','Jumlah Syarat','Tag Syarat Khusus','Persyaratan Administrasi'];
+      const headers = ['Nama Event','Instansi','Jenis Pengadaan','Jenis Formasi','Nama Jabatan','Kode Jabatan','Kualifikasi Pendidikan','Lokasi Formasi','Daerah','Wilayah','Kebutuhan','Usia Min','Usia Max','Gaji Min','Gaji Max','Skor Kecocokan','Estimasi Peluang %','Jumlah Syarat','Tag Syarat Khusus','Persyaratan Administrasi'];
       const lines = [headers.map(csvCell).join(',')];
       rows.forEach((r) => {
         const ev = r._eval || evaluateItem(r);
         const reqs = getReqs(r).map((p) => `${p.m ? '[Wajib]' : '[Opsional]'} ${p.n}`).join(' | ');
         lines.push([
           r.nama_event, r.instansi, r.jenis_pengadaan, r.jenis_formasi, r.nama_jabatan, r.jabatan_kode,
-          r.pendidikan, r.lokasi_formasi, r.jumlah, r.usia_min ?? '', r.usia_max ?? '', r.penghasilan_min ?? '', r.penghasilan_max ?? '',
+          r.pendidikan, r.lokasi_formasi, r.daerah, r.wilayah, r.jumlah, r.usia_min ?? '', r.usia_max ?? '', r.penghasilan_min ?? '', r.penghasilan_max ?? '',
           ev.active ? `${ev.matchScore}%` : '-', `${ev.chancePct.toFixed(1)}%`, r.syarat_total, (r.syarat_tags || []).join('; '), reqs
         ].map(csvCell).join(','));
       });
@@ -1441,7 +1515,7 @@
     ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => {
       document.getElementById(id).addEventListener('input', scheduleFilter);
     });
-    ['filter-pengadaan', 'filter-formasi', 'filter-gaji', 'filter-disabilitas', 'filter-str'].forEach((id) => {
+    ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji', 'filter-disabilitas', 'filter-str'].forEach((id) => {
       document.getElementById(id).addEventListener('change', () => { state.page = 1; applyFilterAndRender(); });
     });
 
@@ -1456,7 +1530,7 @@
 
     document.getElementById('btn-reset-filters').addEventListener('click', () => {
       ['search-global', 'filter-instansi', 'filter-pendidikan', 'filter-lokasi', 'filter-umur'].forEach((id) => { document.getElementById(id).value = ''; });
-      ['filter-pengadaan', 'filter-formasi', 'filter-gaji'].forEach((id) => { document.getElementById(id).value = ''; });
+      ['filter-pengadaan', 'filter-formasi', 'filter-wilayah', 'filter-gaji'].forEach((id) => { document.getElementById(id).value = ''; });
       document.getElementById('filter-disabilitas').value = 'all';
       document.getElementById('filter-str').value = 'all';
       clearSearchBtn.classList.add('hidden');
