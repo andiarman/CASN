@@ -436,52 +436,66 @@
 
   <script>
     const REGION_MAP = [
-      { wilayah: 'Jabodetabek', daerah: 'DKI Jakarta', keys: ['jakarta', 'dki jakarta'] },
-      { wilayah: 'Jabodetabek', daerah: 'Bogor / Depok / Bekasi', keys: ['bogor', 'depok', 'bekasi'] },
-      { wilayah: 'Jabodetabek', daerah: 'Tangerang', keys: ['tangerang', 'tangsel', 'tangerang selatan'] },
-      { wilayah: 'Jawa', daerah: 'Banten', keys: ['banten', 'serang', 'cilegon', 'lebak', 'pandeglang'] },
-      { wilayah: 'Jawa', daerah: 'Jawa Barat', keys: ['jawa barat', 'bandung', 'cimahi', 'garut', 'tasikmalaya', 'ciamis', 'cirebon', 'indramayu', 'majalengka', 'kuningan', 'sumedang', 'subang', 'purwakarta', 'karawang', 'sukabumi', 'cianjur', 'banjar', 'pangandaran'] },
-      { wilayah: 'Jawa', daerah: 'Jawa Tengah', keys: ['jawa tengah', 'semarang', 'surakarta', 'solo', 'magelang', 'temanggung', 'wonosobo', 'purworejo', 'kebumen', 'banyumas', 'purwokerto', 'cilacap', 'brebes', 'tegal', 'pemalang', 'pekalongan', 'batang', 'kendal', 'demak', 'kudus', 'jepara', 'pati', 'rembang', 'blora', 'grobogan', 'sragen', 'karanganyar', 'wonogiri', 'sukoharjo', 'klaten', 'boyolali', 'salatiga', 'banjarnegara', 'purbalingga'] },
-      { wilayah: 'Jawa', daerah: 'DI Yogyakarta', keys: ['yogyakarta', 'jogja', 'sleman', 'bantul', 'kulon progo', 'gunungkidul', 'gunung kidul'] },
-      { wilayah: 'Jawa', daerah: 'Jawa Timur', keys: ['jawa timur', 'surabaya', 'malang', 'sidoarjo', 'gresik', 'mojokerto', 'jombang', 'kediri', 'blitar', 'tulungagung', 'trenggalek', 'nganjuk', 'madiun', 'magetan', 'ngawi', 'ponorogo', 'pacitan', 'bojonegoro', 'tuban', 'lamongan', 'pasuruan', 'probolinggo', 'lumajang', 'jember', 'bondowoso', 'situbondo', 'banyuwangi', 'bangkalan', 'sampang', 'pamekasan', 'sumenep', 'batu'] },
-      { wilayah: 'Sumatera', daerah: 'Aceh', keys: ['aceh', 'banda aceh', 'lhokseumawe', 'langsa', 'sabang', 'pidie', 'bireuen'] },
-      { wilayah: 'Sumatera', daerah: 'Sumatera Utara', keys: ['sumatera utara', 'medan', 'deli serdang', 'binjai', 'pematangsiantar', 'tebing tinggi', 'tanjungbalai', 'sibolga', 'padangsidimpuan', 'nias', 'karo', 'langkat', 'asahan', 'labuhanbatu', 'simalungun', 'tapanuli'] },
-      { wilayah: 'Sumatera', daerah: 'Sumatera Barat', keys: ['sumatera barat', 'padang', 'bukittinggi', 'payakumbuh', 'pariaman', 'solok', 'sawahlunto', 'agam', 'limapuluh kota', 'tanah datar', 'pesisir selatan'] },
-      { wilayah: 'Sumatera', daerah: 'Riau & Kep. Riau', keys: ['riau', 'pekanbaru', 'dumai', 'batam', 'tanjungpinang', 'tanjung pinang', 'bintan', 'karimun', 'natuna', 'bengkalis', 'siak', 'kampar', 'indragiri', 'rokan'] },
-      { wilayah: 'Sumatera', daerah: 'Jambi', keys: ['jambi', 'sungai penuh', 'muaro jambi', 'batanghari', 'bungo', 'tebo', 'merangin', 'kerinci', 'sarolangun'] },
-      { wilayah: 'Sumatera', daerah: 'Sumatera Selatan', keys: ['sumatera selatan', 'palembang', 'lubuklinggau', 'prabumulih', 'pagar alam', 'banyuasin', 'ogan', 'muara enim', 'lahat', 'musi'] },
-      { wilayah: 'Sumatera', daerah: 'Bangka Belitung', keys: ['bangka', 'belitung', 'pangkalpinang', 'pangkal pinang'] },
-      { wilayah: 'Sumatera', daerah: 'Bengkulu', keys: ['bengkulu', 'rejang lebong', 'kepahiang', 'seluma', 'mukomuko'] },
-      { wilayah: 'Sumatera', daerah: 'Lampung', keys: ['lampung', 'bandar lampung', 'metro', 'pesawaran', 'pringsewu', 'tanggamus', 'mesuji', 'tulang bawang', 'way kanan'] },
-      { wilayah: 'Kalimantan', daerah: 'Kalimantan Barat', keys: ['kalimantan barat', 'pontianak', 'singkawang', 'sintang', 'ketapang', 'sambas', 'kapuas hulu', 'kubu raya', 'mempawah'] },
-      { wilayah: 'Kalimantan', daerah: 'Kalimantan Tengah', keys: ['kalimantan tengah', 'palangka raya', 'palangkaraya', 'kotawaringin', 'kapuas', 'barito', 'katingan'] },
-      { wilayah: 'Kalimantan', daerah: 'Kalimantan Selatan', keys: ['kalimantan selatan', 'banjarmasin', 'banjarbaru', 'martapura', 'tabalong', 'tanah laut', 'tanah bumbu', 'kotabaru', 'hulu sungai'] },
-      { wilayah: 'Kalimantan', daerah: 'Kalimantan Timur & Utara', keys: ['kalimantan timur', 'kalimantan utara', 'samarinda', 'balikpapan', 'bontang', 'tarakan', 'kutai', 'berau', 'paser', 'penajam', 'nunukan', 'bulungan', 'malinau'] },
-      { wilayah: 'Sulawesi', daerah: 'Sulawesi Utara & Gorontalo', keys: ['sulawesi utara', 'manado', 'bitung', 'tomohon', 'kotamobagu', 'minahasa', 'gorontalo', 'bolaang'] },
-      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tengah', keys: ['sulawesi tengah', 'palu', 'poso', 'donggala', 'sigi', 'banggai', 'morowali', 'tolitoli'] },
-      { wilayah: 'Sulawesi', daerah: 'Sulawesi Selatan & Barat', keys: ['sulawesi selatan', 'sulawesi barat', 'makassar', 'parepare', 'palopo', 'gowa', 'maros', 'bone', 'bulukumba', 'sinjai', 'pinrang', 'mamuju', 'majene', 'polewali'] },
-      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tenggara', keys: ['sulawesi tenggara', 'kendari', 'baubau', 'konawe', 'kolaka', 'muna', 'buton', 'wakatobi'] },
-      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Bali', keys: ['bali', 'denpasar', 'badung', 'gianyar', 'tabanan', 'buleleng', 'jembrana', 'karangasem', 'klungkung', 'bangli'] },
-      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Barat', keys: ['nusa tenggara barat', 'ntb', 'mataram', 'bima', 'lombok', 'sumbawa', 'dompu'] },
-      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Timur', keys: ['nusa tenggara timur', 'ntt', 'kupang', 'flores', 'manggarai', 'ende', 'maumere', 'sikka', 'sumba', 'alor', 'belu', 'timor'] },
-      { wilayah: 'Maluku & Papua', daerah: 'Maluku & Maluku Utara', keys: ['maluku', 'ambon', 'ternate', 'tidore', 'tual', 'halmahera', 'seram', 'buru'] },
-      { wilayah: 'Maluku & Papua', daerah: 'Papua', keys: ['papua', 'jayapura', 'sorong', 'manokwari', 'merauke', 'timika', 'mimika', 'nabire', 'biak', 'wamena', 'fakfak', 'kaimana', 'wasur', 'lorentz'] },
+      { wilayah: 'Jabodetabek', daerah: 'DKI Jakarta', keys: ['dki jakarta', 'jakarta pusat', 'jakarta utara', 'jakarta barat', 'jakarta selatan', 'jakarta timur', 'kepulauan seribu', 'jakarta', 'metro jaya', 'jakpus', 'jakbar', 'jaksel', 'jaktim', 'jakut', 'universitas negeri jakarta', 'uin syarif hidayatullah'] },
+      { wilayah: 'Jabodetabek', daerah: 'Bogor / Depok / Bekasi', keys: ['bogor', 'depok', 'bekasi', 'cikarang', 'cibinong', 'universitas indonesia', 'ipb university', 'institut pertanian bogor', 'politeknik negeri jakarta', 'uin jakarta'] },
+      { wilayah: 'Jabodetabek', daerah: 'Tangerang', keys: ['tangerang selatan', 'tangsel', 'tangerang', 'tigakarsa', 'universitas terbuka'] },
+      { wilayah: 'Jawa', daerah: 'Banten', keys: ['banten', 'serang', 'cilegon', 'lebak', 'pandeglang', 'rangkasbitung', 'sultan ageng tirtayasa', 'untirta'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Barat', keys: ['jawa barat', 'jabar', 'bandung barat', 'bandung', 'cimahi', 'garut', 'tasikmalaya', 'ciamis', 'cirebon', 'indramayu', 'majalengka', 'kuningan', 'sumedang', 'subang', 'purwakarta', 'karawang', 'sukabumi', 'cianjur', 'kota banjar', 'pangandaran', 'padjadjaran', 'institut teknologi bandung', 'universitas pendidikan indonesia', 'uin sunan gunung djati', 'politeknik negeri bandung', 'politeknik manufaktur bandung'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Tengah', keys: ['jawa tengah', 'jateng', 'regional jawa', 'semarang', 'surakarta', 'kota solo', 'magelang', 'temanggung', 'wonosobo', 'purworejo', 'kebumen', 'banyumas', 'purwokerto', 'cilacap', 'brebes', 'tegal', 'pemalang', 'pekalongan', 'batang', 'kab. kendal', 'kota kendal', 'demak', 'kudus', 'jepara', 'pati', 'rembang', 'blora', 'grobogan', 'sragen', 'karanganyar', 'wonogiri', 'sukoharjo', 'klaten', 'boyolali', 'salatiga', 'banjarnegara', 'purbalingga', 'diponegoro', 'sebelas maret', 'jenderal soedirman', 'universitas negeri semarang', 'uin walisongo', 'karimunjawa'] },
+      { wilayah: 'Jawa', daerah: 'DI Yogyakarta', keys: ['di yogyakarta', 'polda diy', 'diy', 'yogyakarta', 'jogja', 'sleman', 'bantul', 'kulon progo', 'gunungkidul', 'gunung kidul', 'gadjah mada', 'universitas negeri yogyakarta', 'uin sunan kalijaga', 'isi yogyakarta'] },
+      { wilayah: 'Jawa', daerah: 'Jawa Timur', keys: ['jawa timur', 'jatim', 'surabaya', 'malang', 'sidoarjo', 'gresik', 'mojokerto', 'jombang', 'kediri', 'blitar', 'tulungagung', 'trenggalek', 'nganjuk', 'madiun', 'magetan', 'ngawi', 'ponorogo', 'pacitan', 'bojonegoro', 'tuban', 'lamongan', 'pasuruan', 'probolinggo', 'lumajang', 'jember', 'bondowoso', 'situbondo', 'banyuwangi', 'bangkalan', 'sampang', 'pamekasan', 'sumenep', 'kota batu', 'madura', 'airlangga', 'brawijaya', 'sepuluh nopember', 'universitas negeri malang', 'universitas negeri surabaya', 'trunojoyo', 'uin sunan ampel', 'politeknik negeri madura', 'politeknik elektronika negeri surabaya', 'politeknik perkapalan negeri surabaya'] },
+      { wilayah: 'Sumatera', daerah: 'Aceh', keys: ['aceh', 'banda aceh', 'lhokseumawe', 'langsa', 'sabang', 'subulussalam', 'pidie', 'bireuen', 'nagan raya', 'simeulue', 'aceh besar', 'aceh barat', 'aceh utara', 'aceh timur', 'aceh selatan', 'aceh tengah', 'aceh tenggara', 'aceh tamiang', 'aceh jaya', 'aceh singkil', 'gayo lues', 'bener meriah', 'syiah kuala', 'malikussaleh', 'teuku umar', 'samudra', 'uin ar-raniry', 'meulaboh'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Utara', keys: ['sumatera utara', 'sumut', 'medan', 'deli serdang', 'serdang bedagai', 'binjai', 'pematangsiantar', 'pematang siantar', 'tebing tinggi', 'tanjungbalai', 'tanjung balai', 'sibolga', 'padangsidimpuan', 'padang sidempuan', 'gunungsitoli', 'nias', 'karo', 'langkat', 'asahan', 'labuhanbatu', 'labuhan batu', 'batu bara', 'batubara', 'simalungun', 'tapanuli', 'toba', 'samosir', 'humbang hasundutan', 'pakpak bharat', 'dairi', 'mandailing natal', 'padang lawas', 'universitas sumatera utara', 'universitas negeri medan', 'uin sumatera utara'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Barat', keys: ['sumatera barat', 'sumbar', 'padang pariaman', 'padang panjang', 'kota padang', 'bukittinggi', 'payakumbuh', 'pariaman', 'kab. solok', 'kota solok', 'solok selatan', 'sawahlunto', 'kab. agam', 'lima puluh kota', 'limapuluh kota', 'tanah datar', 'pesisir selatan', 'dharmasraya', 'sijunjung', 'pasaman', 'kepulauan mentawai', 'mentawai', 'andalas', 'universitas negeri padang', 'uin imam bonjol'] },
+      { wilayah: 'Sumatera', daerah: 'Riau & Kep. Riau', keys: ['kepulauan riau', 'kepri', 'riau', 'pekanbaru', 'dumai', 'batam', 'tanjungpinang', 'tanjung pinang', 'bintan', 'karimun', 'natuna', 'anambas', 'lingga', 'bengkalis', 'siak', 'kampar', 'indragiri', 'rokan', 'kuantan singingi', 'pelalawan', 'meranti', 'universitas riau', 'maritim raja ali haji', 'uin sultan syarif kasim'] },
+      { wilayah: 'Sumatera', daerah: 'Jambi', keys: ['jambi', 'sungai penuh', 'muaro jambi', 'batanghari', 'batang hari', 'bungo', 'tebo', 'merangin', 'kerinci', 'sarolangun', 'tanjung jabung', 'universitas jambi', 'uin sulthan thaha'] },
+      { wilayah: 'Sumatera', daerah: 'Sumatera Selatan', keys: ['sumatera selatan', 'sumsel', 'palembang', 'lubuklinggau', 'lubuk linggau', 'prabumulih', 'pagar alam', 'pagaralam', 'banyuasin', 'ogan komering', 'ogan ilir', 'muara enim', 'lahat', 'musi rawas', 'musi banyuasin', 'empat lawang', 'penukal abab', 'sriwijaya', 'uin raden fatah'] },
+      { wilayah: 'Sumatera', daerah: 'Bangka Belitung', keys: ['bangka belitung', 'kep. babel', 'babel', 'pangkalpinang', 'pangkal pinang', 'bangka', 'belitung', 'universitas bangka belitung'] },
+      { wilayah: 'Sumatera', daerah: 'Bengkulu', keys: ['bengkulu', 'rejang lebong', 'kepahiang', 'seluma', 'mukomuko', 'lebong', 'kaur', 'universitas bengkulu'] },
+      { wilayah: 'Sumatera', daerah: 'Lampung', keys: ['lampung', 'bandar lampung', 'kota metro', 'pesawaran', 'pringsewu', 'tanggamus', 'mesuji', 'tulang bawang', 'way kanan', 'pesisir barat', 'raden intan', 'universitas lampung', 'institut teknologi sumatera'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Barat', keys: ['kalimantan barat', 'kalbar', 'pontianak', 'singkawang', 'sintang', 'ketapang', 'sambas', 'kapuas hulu', 'kubu raya', 'mempawah', 'landak', 'bengkayang', 'sanggau', 'sekadau', 'melawi', 'kayong utara', 'tanjungpura', 'gunung palung'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Tengah', keys: ['kalimantan tengah', 'kalteng', 'palangka raya', 'palangkaraya', 'kotawaringin', 'kapuas', 'barito selatan', 'barito utara', 'barito timur', 'katingan', 'gunung mas', 'pulang pisau', 'seruyan', 'lamandau', 'sukamara', 'murung raya', 'universitas palangka raya'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Selatan', keys: ['kalimantan selatan', 'kalsel', 'banjarmasin', 'banjarbaru', 'kab. banjar', 'martapura', 'tabalong', 'tanah laut', 'tanah bumbu', 'kotabaru', 'hulu sungai', 'barito kuala', 'tapin', 'balangan', 'lambung mangkurat', 'uin antasari'] },
+      { wilayah: 'Kalimantan', daerah: 'Kalimantan Timur & Utara', keys: ['kalimantan timur', 'kaltim', 'kalimantan utara', 'kaltara', 'ibu kota nusantara', 'ikn', 'samarinda', 'balikpapan', 'bontang', 'tarakan', 'kutai', 'berau', 'paser', 'penajam', 'mahakam ulu', 'nunukan', 'bulungan', 'malinau', 'tana tidung', 'mulawarman', 'borneo tarakan', 'institut teknologi kalimantan'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Utara & Gorontalo', keys: ['sulawesi utara', 'sulut', 'gorontalo', 'manado', 'bitung', 'tomohon', 'kotamobagu', 'minahasa', 'bolaang mongondow', 'sangihe', 'talaud', 'siau', 'boalemo', 'pohuwato', 'bone bolango', 'sam ratulangi', 'universitas negeri manado', 'universitas negeri gorontalo', 'bogani nani wartabone'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tengah', keys: ['sulawesi tengah', 'sulteng', 'kota palu', 'poso', 'donggala', 'sigi', 'banggai', 'morowali', 'tolitoli', 'toli-toli', 'toli toli', 'buol', 'parigi moutong', 'tojo una-una', 'tadulako'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Selatan & Barat', keys: ['sulawesi selatan', 'sulsel', 'sulawesi barat', 'sulbar', 'makassar', 'ujung pandang', 'parepare', 'pare-pare', 'palopo', 'gowa', 'maros', 'kab. bone', 'bulukumba', 'sinjai', 'pinrang', 'soppeng', 'barru', 'wajo', 'tana toraja', 'toraja utara', 'luwu', 'enrekang', 'sidrap', 'sidenreng rappang', 'pangkep', 'pangkajene', 'takalar', 'jeneponto', 'bantaeng', 'selayar', 'mamuju', 'majene', 'polewali mandar', 'mamasa', 'pasangkayu', 'hasanuddin', 'universitas negeri makassar', 'uin alauddin', 'universitas sulawesi barat'] },
+      { wilayah: 'Sulawesi', daerah: 'Sulawesi Tenggara', keys: ['sulawesi tenggara', 'sultra', 'kendari', 'baubau', 'bau-bau', 'bau bau', 'konawe', 'kolaka', 'muna', 'buton', 'wakatobi', 'bombana', 'halu oleo'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Bali', keys: ['prov. bali', 'polda bali', 'kota denpasar', 'denpasar', 'badung', 'gianyar', 'tabanan', 'buleleng', 'jembrana', 'karangasem', 'klungkung', 'bangli', 'udayana', 'universitas pendidikan ganesha', 'isi denpasar'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Barat', keys: ['nusa tenggara barat', 'ntb', 'mataram', 'bima', 'lombok', 'sumbawa', 'dompu', 'universitas mataram'] },
+      { wilayah: 'Bali & Nusa Tenggara', daerah: 'Nusa Tenggara Timur', keys: ['nusa tenggara timur', 'ntt', 'kupang', 'flores', 'manggarai', 'kota ende', 'kab. ende', 'maumere', 'sikka', 'sumba', 'alor', 'belu', 'timor tengah', 'malaka', 'ngada', 'nagekeo', 'lembata', 'rote ndao', 'sabu raijua', 'nusa cendana'] },
+      { wilayah: 'Maluku & Papua', daerah: 'Maluku & Maluku Utara', keys: ['maluku utara', 'malut', 'maluku', 'ambon', 'ternate', 'tidore', 'tual', 'halmahera', 'seram', 'buru', 'kepulauan aru', 'kepulauan tanimbar', 'morotai', 'sula', 'taliabu', 'pattimura', 'khairun'] },
+      { wilayah: 'Maluku & Papua', daerah: 'Papua', keys: ['papua barat', 'papua tengah', 'papua pegunungan', 'papua selatan', 'papua', 'jayapura', 'sorong', 'manokwari', 'merauke', 'timika', 'mimika', 'nabire', 'biak', 'wamena', 'fakfak', 'kaimana', 'wasur', 'lorentz', 'yahukimo', 'yalimo', 'tolikara', 'tambrauw', 'paniai', 'asmat', 'teluk bintuni', 'teluk wondama', 'lanny jaya', 'pegunungan bintang', 'sarmi', 'keerom', 'jayawijaya', 'intan jaya', 'nduga', 'puncak jaya', 'boven digoel', 'mappi', 'dogiyai', 'deiyai', 'supiori', 'waropen', 'yapen', 'mamberamo', 'raja ampat', 'maybrat', 'cenderawasih', 'musamus', 'universitas papua'] },
     ];
 
-    function detectDaerahWilayah(lokasi, instansi) {
-      const hay = `${lokasi || ''} ${instansi || ''}`.toLowerCase();
-      for (let i = 0; i < REGION_MAP.length; i++) {
-        const entry = REGION_MAP[i];
-        for (let k = 0; k < entry.keys.length; k++) {
-          if (hay.includes(entry.keys[k])) {
-            return { daerah: entry.daerah, wilayah: entry.wilayah };
-          }
+    // Compile word-boundary regexes once for zero-false-positive matching
+    const REGION_MATCHERS = REGION_MAP.map((entry) => ({
+      wilayah: entry.wilayah,
+      daerah: entry.daerah,
+      regexes: entry.keys.map((k) => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i')),
+    }));
+
+    function matchRegionText(txt) {
+      if (!txt) return null;
+      for (let i = 0; i < REGION_MATCHERS.length; i++) {
+        const m = REGION_MATCHERS[i];
+        for (let r = 0; r < m.regexes.length; r++) {
+          if (m.regexes[r].test(txt)) return { daerah: m.daerah, wilayah: m.wilayah };
         }
       }
-      if (/pusat|unit utama|setjen|sekretariat jenderal|kementerian luar negeri|kementerian|badan|lembaga/i.test(lokasi || instansi || '')) {
-        return { daerah: 'Pusat / Unit Utama', wilayah: 'Pusat / Nasional' };
+      return null;
+    }
+
+    function detectDaerahWilayah(lokasi, instansi) {
+      // Scan lokasi_formasi dari segmen paling kanan (paling spesifik, mis. KAB./KOTA/PUSKESMAS) ke kiri
+      const segments = String(lokasi || '').split(/[|\t]+/).map((s) => s.trim()).filter(Boolean);
+      for (let s = segments.length - 1; s >= 0; s--) {
+        const hit = matchRegionText(segments[s]);
+        if (hit) return hit;
       }
-      return { daerah: 'Nasional / Regional', wilayah: 'Pusat / Nasional' };
+      const fallback = matchRegionText(lokasi) || matchRegionText(instansi);
+      if (fallback) return fallback;
+      return { daerah: 'Pusat / Unit Utama', wilayah: 'Pusat / Nasional' };
     }
 
     // Rumpun Jurusan / Sinonim untuk menemukan formasi alternatif lintas nama jabatan
