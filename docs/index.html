@@ -616,10 +616,7 @@
         }
       }
 
-      // Cek juga indikator fisik/bahasa dari persyaratan atau deskripsi jabatan
-      if (item._tagsSet.has('TOEFL/Bahasa Asing') && !extraTests.some((t) => /bahasa/i.test(t))) {
-        extraTests.push('Verifikasi / Uji Kemampuan Bahasa Asing');
-      }
+      // Cek indikator fisik/bela diri dari deskripsi/syarat jika belum tercakup profil instansi
       if (/bela diri|tinggi badan|buta warna/i.test(item._search) && !extraTests.some((t) => /kesamaptaan|fisik|kesehatan/i.test(t))) {
         extraTests.push('Pemeriksaan Fisik / Kesehatan');
       }
