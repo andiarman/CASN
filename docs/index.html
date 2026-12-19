@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SSCASN 2026 Explorer — Analisis Kecocokan & Peluang Formasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -50,6 +52,9 @@
         <button id="btn-open-profile" class="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700">
           <span>Profil &amp; Analisis</span>
           <span id="profile-active-dot" class="hidden h-2 w-2 rounded-full bg-emerald-300"></span>
+        </button>
+        <button id="btn-toggle-map" class="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
+          <span>Peta OSM</span>
         </button>
         <button id="btn-toggle-analytics" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
           <span>Grafik</span>
@@ -240,6 +245,23 @@
           <div id="kpi-gaji" class="mt-1 text-xl font-extrabold text-emerald-600">-</div>
         </div>
       </div>
+
+      <!-- OpenStreetMap Panel (collapsible) -->
+      <section id="map-panel" class="hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wide text-slate-700">Peta Sebaran Titik Formasi (OpenStreetMap)</h3>
+            <p id="map-summary" class="text-[11px] text-slate-500">Klik titik di peta untuk melihat detail kuota, gaji, atau memfilter daerah tersebut.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span> &ge;500 kursi</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-blue-500"></span> 50–499 kursi</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> &lt;50 kursi</span>
+            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-full bg-violet-600"></span> Pusat/Nasional</span>
+          </div>
+        </div>
+        <div id="osm-map" class="h-80 sm:h-96 w-full rounded-xl border border-slate-200 z-10"></div>
+      </section>
 
       <!-- Analytics Panel (collapsible) -->
       <section id="analytics-panel" class="hidden grid-cols-1 gap-3 md:grid-cols-2">
@@ -435,6 +457,203 @@
   </div>
 
   <script>
+    // Koordinat Geografis Indonesia (Kota/Kabupaten utama + Fallback per Daerah) untuk OpenStreetMap
+    const CITY_COORDS = [
+      ['jakarta', [-6.2088, 106.8456, 'DKI Jakarta']],
+      ['bogor', [-6.5971, 106.8060, 'Bogor']],
+      ['depok', [-6.4025, 106.7942, 'Depok']],
+      ['bekasi', [-6.2383, 106.9756, 'Bekasi']],
+      ['tangerang', [-6.1702, 106.6403, 'Tangerang']],
+      ['serang', [-6.1200, 106.1503, 'Serang']],
+      ['bandung', [-6.9175, 107.6191, 'Bandung']],
+      ['cirebon', [-6.7320, 108.5523, 'Cirebon']],
+      ['tasikmalaya', [-7.3274, 108.2207, 'Tasikmalaya']],
+      ['semarang', [-6.9667, 110.4167, 'Semarang']],
+      ['temanggung', [-7.3164, 110.1747, 'Temanggung']],
+      ['surakarta', [-7.5755, 110.8243, 'Surakarta']],
+      ['purwokerto', [-7.4214, 109.2344, 'Purwokerto / Banyumas']],
+      ['yogyakarta', [-7.7956, 110.3695, 'DI Yogyakarta']],
+      ['surabaya', [-7.2575, 112.7521, 'Surabaya']],
+      ['malang', [-7.9666, 112.6326, 'Malang']],
+      ['jember', [-8.1845, 113.6681, 'Jember']],
+      ['madura', [-7.0500, 113.2500, 'Madura']],
+      ['banda aceh', [5.5483, 95.3238, 'Banda Aceh']],
+      ['medan', [3.5952, 98.6722, 'Medan']],
+      ['deli serdang', [3.4200, 98.8500, 'Deli Serdang']],
+      ['padang', [-0.9471, 100.4172, 'Padang']],
+      ['pekanbaru', [0.5071, 101.4478, 'Pekanbaru']],
+      ['batam', [1.0456, 104.0305, 'Batam']],
+      ['jambi', [-1.6101, 103.6131, 'Jambi']],
+      ['palembang', [-2.9761, 104.7754, 'Palembang']],
+      ['pangkalpinang', [-2.1316, 106.1169, 'Pangkalpinang']],
+      ['bengkulu', [-3.7928, 102.2608, 'Bengkulu']],
+      ['lampung', [-5.4292, 105.2610, 'Bandar Lampung']],
+      ['pontianak', [-0.0263, 109.3425, 'Pontianak']],
+      ['singkawang', [0.9000, 108.9833, 'Singkawang']],
+      ['palangka raya', [-2.2136, 113.9108, 'Palangka Raya']],
+      ['banjarmasin', [-3.3194, 114.5908, 'Banjarmasin']],
+      ['samarinda', [-0.5022, 117.1536, 'Samarinda']],
+      ['balikpapan', [-1.2379, 116.8529, 'Balikpapan']],
+      ['ikn', [-0.9730, 116.7090, 'Ibu Kota Nusantara (IKN)']],
+      ['tarakan', [3.3000, 117.6333, 'Tarakan']],
+      ['manado', [1.4748, 124.8421, 'Manado']],
+      ['gorontalo', [0.5435, 123.0568, 'Gorontalo']],
+      ['palu', [-0.8917, 119.8707, 'Palu']],
+      ['makassar', [-5.1477, 119.4327, 'Makassar']],
+      ['mamuju', [-2.6748, 118.8885, 'Mamuju']],
+      ['kendari', [-3.9985, 122.5129, 'Kendari']],
+      ['bau bau', [-5.4667, 122.6333, 'Baubau']],
+      ['denpasar', [-8.6705, 115.2126, 'Denpasar']],
+      ['tabanan', [-8.5413, 115.1252, 'Tabanan']],
+      ['mataram', [-8.5833, 116.1167, 'Mataram']],
+      ['kupang', [-10.1772, 123.6070, 'Kupang']],
+      ['manggarai', [-8.6000, 120.4667, 'Manggarai']],
+      ['ambon', [-3.6954, 128.1814, 'Ambon']],
+      ['ternate', [0.7893, 127.3836, 'Ternate']],
+      ['jayapura', [-2.5916, 140.6690, 'Jayapura']],
+      ['sorong', [-0.8762, 131.2558, 'Sorong']],
+      ['manokwari', [-0.8615, 134.0620, 'Manokwari']],
+      ['merauke', [-8.4932, 140.4018, 'Merauke']],
+      ['mimika', [-4.5468, 136.8837, 'Mimika / Timika']],
+      ['nabire', [-3.3667, 135.5000, 'Nabire']],
+      ['yahukimo', [-4.4500, 139.4833, 'Yahukimo']],
+    ];
+
+    const DAERAH_FALLBACK_COORDS = {
+      'DKI Jakarta': [-6.2088, 106.8456],
+      'Bogor / Depok / Bekasi': [-6.4500, 106.8500],
+      'Tangerang': [-6.2200, 106.6500],
+      'Banten': [-6.1200, 106.1503],
+      'Jawa Barat': [-6.9175, 107.6191],
+      'Jawa Tengah': [-7.1500, 110.1400],
+      'DI Yogyakarta': [-7.7956, 110.3695],
+      'Jawa Timur': [-7.5361, 112.2384],
+      'Aceh': [4.6951, 96.7494],
+      'Sumatera Utara': [2.1154, 99.5451],
+      'Sumatera Barat': [-0.7399, 100.8000],
+      'Riau & Kep. Riau': [0.5071, 102.4478],
+      'Jambi': [-1.6101, 103.6131],
+      'Sumatera Selatan': [-3.3194, 103.9144],
+      'Bangka Belitung': [-2.7411, 106.4406],
+      'Bengkulu': [-3.7928, 102.2608],
+      'Lampung': [-4.5586, 105.4068],
+      'Kalimantan Barat': [-0.2788, 111.4753],
+      'Kalimantan Tengah': [-1.6815, 113.3824],
+      'Kalimantan Selatan': [-3.0926, 115.2838],
+      'Kalimantan Timur & Utara': [1.2000, 116.8000],
+      'Sulawesi Utara & Gorontalo': [0.9000, 124.0000],
+      'Sulawesi Tengah': [-1.4300, 121.4456],
+      'Sulawesi Selatan & Barat': [-3.6688, 119.9741],
+      'Sulawesi Tenggara': [-4.1449, 122.1746],
+      'Bali': [-8.4095, 115.1889],
+      'Nusa Tenggara Barat': [-8.6529, 117.3616],
+      'Nusa Tenggara Timur': [-8.6574, 121.0794],
+      'Maluku & Maluku Utara': [-2.5000, 128.0000],
+      'Papua': [-4.2699, 138.0804],
+      'Pusat / Unit Utama': [-6.1754, 106.8272],
+    };
+
+    function resolveMapPoint(item) {
+      const lokLow = (item.lokasi_formasi || '').toLowerCase();
+      for (let i = 0; i < CITY_COORDS.length; i++) {
+        const [kw, [lat, lng, label]] = CITY_COORDS[i];
+        if (lokLow.includes(kw)) return { lat, lng, label, isPusat: false };
+      }
+      const fb = DAERAH_FALLBACK_COORDS[item.daerah] || [-6.1754, 106.8272];
+      return {
+        lat: fb[0],
+        lng: fb[1],
+        label: item.daerah,
+        isPusat: item.wilayah === 'Pusat / Nasional',
+      };
+    }
+
+    let osmMap = null;
+    let osmLayerGroup = null;
+
+    function renderMapPoints() {
+      const panel = document.getElementById('map-panel');
+      if (panel.classList.contains('hidden')) return;
+      if (typeof L === 'undefined') return;
+
+      if (!osmMap) {
+        osmMap = L.map('osm-map').setView([-2.5, 118.0], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors',
+          maxZoom: 18,
+        }).addTo(osmMap);
+        osmLayerGroup = L.layerGroup().addTo(osmMap);
+      }
+
+      osmLayerGroup.clearLayers();
+      const clusters = {};
+      for (let i = 0; i < state.filtered.length; i++) {
+        const r = state.filtered[i];
+        const pt = resolveMapPoint(r);
+        const key = `${pt.lat.toFixed(3)},${pt.lng.toFixed(3)}`;
+        if (!clusters[key]) {
+          clusters[key] = {
+            lat: pt.lat,
+            lng: pt.lng,
+            label: pt.label,
+            daerah: r.daerah,
+            wilayah: r.wilayah,
+            isPusat: pt.isPusat,
+            count: 0,
+            seats: 0,
+            gajiSum: 0,
+            gajiCnt: 0,
+            topSample: [],
+          };
+        }
+        const c = clusters[key];
+        c.count += 1;
+        c.seats += r.jumlah || 0;
+        if (r.penghasilan_max) { c.gajiSum += r.penghasilan_max; c.gajiCnt += 1; }
+        if (c.topSample.length < 3) c.topSample.push(`${r.nama_jabatan} (${r.instansi})`);
+      }
+
+      const points = Object.values(clusters);
+      points.forEach((c) => {
+        const color = c.isPusat ? '#7c3aed' : (c.seats >= 500 ? '#10b981' : (c.seats >= 50 ? '#3b82f6' : '#f59e0b'));
+        const radius = Math.min(24, Math.max(6, 5 + Math.log2(1 + c.seats) * 2.1));
+        const avgGaji = c.gajiCnt ? fmtRp(Math.round(c.gajiSum / c.gajiCnt)) : '-';
+        const filterKw = c.isPusat ? '' : c.label.split('/')[0].trim();
+
+        const marker = L.circleMarker([c.lat, c.lng], {
+          radius,
+          color: '#ffffff',
+          weight: 1.5,
+          fillColor: color,
+          fillOpacity: 0.85,
+        });
+
+        marker.bindPopup(`
+          <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;">
+            <div style="font-weight:800;color:#0f172a;">${esc(c.label)}</div>
+            <div style="color:#475569;font-size:11px;margin-bottom:6px;">${esc(c.daerah)} • ${esc(c.wilayah)}</div>
+            <div><b>${fmtNum(c.count)}</b> formasi • <b style="color:#059669;">${fmtNum(c.seats)}</b> kursi</div>
+            <div>Rata-rata gaji maks: <b>${esc(avgGaji)}</b></div>
+            <div style="margin-top:6px;font-size:10px;color:#64748b;border-top:1px solid #e2e8f0;padding-top:4px;">
+              ${c.topSample.map((s) => `• ${esc(s)}`).join('<br>')}
+            </div>
+            ${filterKw ? `<button onclick="filterByMapLocation('${esc(filterKw)}')" style="margin-top:8px;width:100%;background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 8px;font-weight:700;cursor:pointer;font-size:11px;">Filter Lokasi Ini</button>` : ''}
+          </div>
+        `);
+        marker.addTo(osmLayerGroup);
+      });
+
+      document.getElementById('map-summary').textContent =
+        `Menampilkan ${fmtNum(points.length)} titik lokasi dari ${fmtNum(state.filtered.length)} formasi terfilter. Klik titik untuk detail.`;
+      setTimeout(() => osmMap.invalidateSize(), 60);
+    }
+
+    window.filterByMapLocation = (kw) => {
+      document.getElementById('filter-lokasi').value = kw;
+      state.page = 1;
+      applyFilterAndRender();
+    };
+
     const REGION_MAP = [
       { wilayah: 'Jabodetabek', daerah: 'DKI Jakarta', keys: ['dki jakarta', 'jakarta pusat', 'jakarta utara', 'jakarta barat', 'jakarta selatan', 'jakarta timur', 'kepulauan seribu', 'jakarta', 'metro jaya', 'jakpus', 'jakbar', 'jaksel', 'jaktim', 'jakut', 'universitas negeri jakarta', 'uin syarif hidayatullah'] },
       { wilayah: 'Jabodetabek', daerah: 'Bogor / Depok / Bekasi', keys: ['bogor', 'depok', 'bekasi', 'cikarang', 'cibinong', 'universitas indonesia', 'ipb university', 'institut pertanian bogor', 'politeknik negeri jakarta', 'uin jakarta'] },
@@ -1121,6 +1340,7 @@
 
       const start = (state.page - 1) * state.page_size;
       renderList(matched.slice(start, start + state.page_size));
+      renderMapPoints();
     }
 
     function renderList(pageItems) {
@@ -1849,6 +2069,13 @@
       clearSearchBtn.classList.add('hidden');
       state.reqStates = {}; state.event_id = ''; state.jurusanMode = 'all'; state.page = 1;
       syncProfileUI(); renderEventTabsActive(); renderReqFilters(); applyFilterAndRender();
+    });
+
+    document.getElementById('btn-toggle-map').addEventListener('click', () => {
+      const panel = document.getElementById('map-panel');
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      if (isHidden) renderMapPoints();
     });
 
     document.getElementById('btn-toggle-analytics').addEventListener('click', () => {
